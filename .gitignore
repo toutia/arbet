@@ -1,0 +1,19 @@
+# Python files
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+env/
+.venv_bm/
+
+# Distribution files
+dist/
+build/
+*.egg-info/
+
+# IDE files
+.vscode/
+.idea/
