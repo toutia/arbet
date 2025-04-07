@@ -3,9 +3,13 @@ import grpc
 from collections import defaultdict
 from concurrent import futures
 from playwright.async_api import async_playwright
+
 from BetaPsManager import PsManager
 from BetaWmManager import WmManager
-from BetabcManager import BcManager
+from BetaBcManager import BcManager
+from BetaUbManager import UbManager
+from BetaBwManager import BwManager
+from BetaPiManager import PiManager
 from odds_store import OddsStore
 import browser_service_pb2
 import browser_service_pb2_grpc
@@ -18,7 +22,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.contexts = {}  # Platform-specific browser contexts
         self.matches = {}
         self.odds_store = OddsStore()
-        self.manager_classes = {"ps": PsManager, "wm": WmManager, "bc": BcManager}
+        self.manager_classes = {"ps": PsManager, "wm": WmManager, "bc": BcManager, "ub": UbManager,"bw": BwManager,"pi": PiManager}
         self.managers = {}
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 

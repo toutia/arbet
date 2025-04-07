@@ -32,7 +32,7 @@ class WmManager:
 
             if current_text != previous_text:
                 print(
-                    f"[{time.strftime('%H:%M:%S')}] Element changed {bet_identifier}: {odd_identifier}:{previous_text} --- {current_text}"
+                    f"[{time.strftime('%H:%M:%S')}] Element changed {bet_identifier}:{odd_identifier} ################{self.plateform}############{previous_text} --- {current_text}"
                 )
                 # with giveninformation updated central store for bets
 

@@ -47,8 +47,8 @@ class Scraper:
 
     def __init__(self):
 
-        # self.plateforms = ["bc"]
-        self.plateforms = ["wm", "ps", "bc"]
+        self.plateforms = ["pi"]
+        # self.plateforms = ["wm", "ps", "bc", "ub","bw","pi"]
         self.leagues = {
             "france": {
                 "football": {
@@ -56,24 +56,33 @@ class Scraper:
                         "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-1-mcdonalds",
                         "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/4",
                         "bc": "https://www.betclic.fr/football-sfootball/ligue-1-mcdonald-s-c4",
+                        "ub": "https://www.unibet.fr/sport/football/france/ligue-1-mcdonalds",
+                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
+                        "pi":"https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all"
                     },
                     "ligue-2-bkt": {
                         "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-2-bkt",
                         "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/19",
                         "bc": "https://www.betclic.fr/football-sfootball/ligue-2-bkt-c19",
+                        "ub":"https://www.unibet.fr/sport/football/france/ligue-2-bkt",
+                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-2-102376",
+                        "pi":"https://www.pinnacle.com/fr/soccer/france-ligue-2/matchups/#all"
                     },
                     "premier-league": {
                         "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/angleterre/premier-league",
                         "wm": "https://www.winamax.fr/paris-sportifs/sports/1/1/1",
                         "bc": "https://www.betclic.fr/football-sfootball/angl-premier-league-c3",
+                        "ub":  "https://www.unibet.fr/sport/football/angleterre/premier-league",
+                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/angleterre-14/premier-league-102841",
+                        "pi":"https://www.pinnacle.com/fr/soccer/england-premier-league/matchups/#all"
                     },
                 }
             }
         }
         self.filter = [
-            # # ["france", "football", "ligue-1-mcdonalds"],
+            ["france", "football", "ligue-1-mcdonalds"],
             # ["france", "football", "ligue-2-bkt"],
-            ["france", "football", "premier-league"],
+            # ["france", "football", "premier-league"],
         ]
 
     async def get_bets(self):
