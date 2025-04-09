@@ -10,6 +10,7 @@ from BetaBcManager import BcManager
 from BetaUbManager import UbManager
 from BetaBwManager import BwManager
 from BetaPiManager import PiManager
+from BetaNbManager import NbManager
 from odds_store import OddsStore
 import browser_service_pb2
 import browser_service_pb2_grpc
@@ -22,7 +23,15 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.contexts = {}  # Platform-specific browser contexts
         self.matches = {}
         self.odds_store = OddsStore()
-        self.manager_classes = {"ps": PsManager, "wm": WmManager, "bc": BcManager, "ub": UbManager,"bw": BwManager,"pi": PiManager}
+        self.manager_classes = {
+            "ps": PsManager,
+            "wm": WmManager,
+            "bc": BcManager,
+            "ub": UbManager,
+            "bw": BwManager,
+            "pi": PiManager,
+            "nb": NbManager,
+        }
         self.managers = {}
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 
@@ -48,6 +57,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         async with self.lock:
             plateform = request.plateform
             link = request.link
+            matches = request.matches
 
             if plateform not in self.contexts:
                 context = await self.browser.new_context(no_viewport=True)
@@ -59,7 +69,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 self.managers[plateform] = manager
             manager = self.managers[plateform]
 
-            await manager.get_bets(link)  # Ensure get_bets() is async
+            await manager.get_bets(link, matches)  # Ensure get_bets() is async
             self.odds_store.visualize()
 
         return browser_service_pb2.Response(status="success", message="Monitoring bets")

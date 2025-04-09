@@ -47,59 +47,81 @@ class Scraper:
 
     def __init__(self):
 
-        self.plateforms = ["pi"]
-        # self.plateforms = ["wm", "ps", "bc", "ub","bw","pi"]
-        self.leagues = {
-            "france": {
-                "football": {
-                    "ligue-1-mcdonalds": {
-                        "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-1-mcdonalds",
-                        "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/4",
-                        "bc": "https://www.betclic.fr/football-sfootball/ligue-1-mcdonald-s-c4",
-                        "ub": "https://www.unibet.fr/sport/football/france/ligue-1-mcdonalds",
-                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
-                        "pi":"https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all"
-                    },
-                    "ligue-2-bkt": {
-                        "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-2-bkt",
-                        "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/19",
-                        "bc": "https://www.betclic.fr/football-sfootball/ligue-2-bkt-c19",
-                        "ub":"https://www.unibet.fr/sport/football/france/ligue-2-bkt",
-                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-2-102376",
-                        "pi":"https://www.pinnacle.com/fr/soccer/france-ligue-2/matchups/#all"
-                    },
-                    "premier-league": {
-                        "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/angleterre/premier-league",
-                        "wm": "https://www.winamax.fr/paris-sportifs/sports/1/1/1",
-                        "bc": "https://www.betclic.fr/football-sfootball/angl-premier-league-c3",
-                        "ub":  "https://www.unibet.fr/sport/football/angleterre/premier-league",
-                        "bw":"https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/angleterre-14/premier-league-102841",
-                        "pi":"https://www.pinnacle.com/fr/soccer/england-premier-league/matchups/#all"
-                    },
-                }
+        # self.plateforms = ["nb"]
+        self.plateforms = ["ps", "wm", "bc", "ub", "bw"]
+        self.paths = {
+            "football": {
+                "ligue-1-mcdonalds": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-1-mcdonalds",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/4",
+                    "bc": "https://www.betclic.fr/football-sfootball/ligue-1-mcdonald-s-c4",
+                    "ub": "https://www.unibet.fr/sport/football/france/ligue-1-mcdonalds",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
+                    "pi": "https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all",
+                },
+                "d1-estonie": {
+                    "ps": " https://www.enligne.parionssport.fdj.fr/paris-football/estonie/d1-estonie",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/92/618",
+                    "bc": "https://www.betclic.fr/football-sfootball/estonie-meistriliiga-c3299",
+                    "ub": "https://www.unibet.fr/sport/football/estonie/meistriliiga",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
+                    "pi": "https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all",
+                },
+                "ligue-2-bkt": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-2-bkt",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/19",
+                    "bc": "https://www.betclic.fr/football-sfootball/ligue-2-bkt-c19",
+                    "ub": "https://www.unibet.fr/sport/football/france/ligue-2-bkt",
+                    "bw": "",
+                    "nb": "https://www.pinnacle.com/fr/soccer/france-ligue-2/matchups/#all",
+                },
+                "premier-league": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/angleterre/premier-league",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/1/1",
+                    "bc": "https://www.betclic.fr/football-sfootball/angl-premier-league-c3",
+                    "ub": "https://www.unibet.fr/sport/football/angleterre/premier-league",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/angleterre-14/premier-league-102841",
+                    "pi": "https://www.pinnacle.com/fr/soccer/england-premier-league/matchups/#all",
+                },
+                "champions-league": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/coupes-d-europe/championsleague",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/800000542/151665",
+                    "bc": "https://www.betclic.fr/football-sfootball/ligue-des-champions-c8",
+                    "ub": "https://www.unibet.fr/sport/football/europe/ligue-des-champions",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/europe-7/ligue-des-champions-0:3",
+                    "pi": "https://www.pinnacle.com/fr/soccer/uefa-champions-league/matchups/#all",
+                    "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
+                },
             }
         }
-        self.filter = [
-            ["france", "football", "ligue-1-mcdonalds"],
-            # ["france", "football", "ligue-2-bkt"],
-            # ["france", "football", "premier-league"],
+        self.leagues = [
+            # ["football", "premier-league"],
+            ["football", "champions-league"],
         ]
 
-    async def get_bets(self):
+        self.matches = []
 
-        with grpc.insecure_channel("localhost:50052") as channel:
+    async def get_bets(self):
+        options = [
+            ("grpc.max_metadata_size", 32768),
+            ("grpc.max_send_message_length", 50 * 1024 * 1024),
+            ("grpc.max_receive_message_length", 50 * 1024 * 1024),
+        ]
+        with grpc.insecure_channel("localhost:50052", options=options) as channel:
             stub = browser_service_pb2_grpc.BrowserServiceStub(channel)
 
             # Start the browser
             response = stub.StartBrowser(browser_service_pb2.Empty())
             print(f"Start Browser: {response.message}")
-            filtered_leagues = filter_paths(self.leagues, self.filter)
+            filtered_leagues = filter_paths(self.paths, self.leagues)
             for path, v in filtered_leagues.items():
                 for plateform, link in v.items():
                     if plateform in self.plateforms:
                         print(plateform, link)
+                        # here send the matches filter self.matches
+
                         command = browser_service_pb2.Command(
-                            plateform=plateform, link=link
+                            plateform=plateform, link=link, matches=self.matches
                         )
                         response = stub.GetBets(command)
                         print(f"Monitoring for {plateform}: {response.message}")

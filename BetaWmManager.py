@@ -3,74 +3,26 @@ from collections import defaultdict
 import re
 from datetime import datetime, timedelta
 import time
+from BetaManager import Manager
 from utils import get_similar_key
 
 
-class WmManager:
+class WmManager(Manager):
 
     def __init__(self, context, odds_store):
-        self.context = context
-        self.odds_store = odds_store
+        super().__init__(context, odds_store)
         self.plateform = "wm"
         self.base_link = "https://www.winamax.fr/"
-
-        self.pages = []
-        self.accepted_cookies = False
-        self.monitors = 0
-
-    async def monitor_element_changes(
-        self, bet_identifier, odd_identifier, locator, check_interval=2
-    ):
-
-        previous_text = await locator.text_content()
-
-        while True:
-            # print(
-            #     f"[{time.strftime('%H:%M:%S')}] Checking  {bet_identifier}: {odd_identifier} in {self.plateform}"
-            # )
-            current_text = await locator.text_content()
-
-            if current_text != previous_text:
-                print(
-                    f"[{time.strftime('%H:%M:%S')}] Element changed {bet_identifier}:{odd_identifier} ################{self.plateform}############{previous_text} --- {current_text}"
-                )
-                # with giveninformation updated central store for bets
-
-                await self.odds_store.update(
-                    bet_identifier,
-                    int(odd_identifier),
-                    float(current_text.replace(",", ".")),
-                    self.plateform,
-                )
-                bet_data = self.odds_store.data.get(bet_identifier)
-                print(f"🎯 Bet ID: {bet_identifier} ")
-                print(
-                    f"  ⏱ Last Updated: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(bet_data.last_updated))}"
-                )
-                print("  🧾 Outcomes:")
-                inv_sum = 0
-                for outcome_name, outcome in bet_data.outcomes.items():
-                    inv_sum += 1 / outcome.odd
-                    print(
-                        f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
-                    )
-                if inv_sum < 1:
-                    print("  💰 Arbitrage Opportunity FOUND! 🚀")
-                else:
-                    print("  ⚖️  No Arbitrage")
-                print("-" * 40)
-                previous_text = current_text
-
-            await asyncio.sleep(check_interval)
 
     async def get_match_locators(self, page):
 
         matches = await page.locator("div[data-testid^='match-card-']").all()
-        return matches[:-1]
+        return matches
 
     async def accept_cookies(self, page):
+        await asyncio.sleep(3)
         if self.accepted_cookies == False:
-            await page.get_by_role("button", name="Tout accepter").nth(0).click()
+            await page.get_by_role("button", name="Tout accepter").click()
             self.accepted_cookies = True
 
     async def close_pop_up(self, page):
@@ -197,10 +149,11 @@ class WmManager:
 
         return day_str, time_str
 
-    async def get_bets(self, link):
-        page = await self.context.new_page()
-        await page.goto(self.base_link)
-        await self.accept_cookies(page)
+    async def get_bets(self, link, matches):
+
+        page_1 = await self.context.new_page()
+        await page_1.goto(self.base_link)
+        await self.accept_cookies(page_1)
         page = await self.context.new_page()
         await page.goto(link)
         await self.close_pop_up(page)
@@ -211,47 +164,52 @@ class WmManager:
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
         for e in match_locators:
-            day_str, time_str = await self.get_day_time(e)
-            print(
-                f"[{time.strftime('%H:%M:%S')}] Got  { day_str } {time_str}  in {self.plateform}"
-            )
-            if self.is_less_than(
-                48, day_str=day_str.strip(), time_str=time_str.strip()
-            ):
-                async with self.context.expect_page() as new_page_info:
+            # day_str, time_str = await self.get_day_time(e)
+            # print(
+            #     f"[{time.strftime('%H:%M:%S')}] Got  { day_str } {time_str}  in {self.plateform}"
+            # )
+            # if self.is_less_than(
+            #     48, day_str=day_str.strip(), time_str=time_str.strip()
+            # ):
+            async with self.context.expect_page() as new_page_info:
 
-                    await e.click(modifiers=["Control"])
-                    new_page = await new_page_info.value
-                    await new_page.wait_for_load_state("load")
+                await e.click(modifiers=["Control"])
+                new_page = await new_page_info.value
+                await new_page.wait_for_load_state("load")
+                await self.close_pop_up(new_page)
+                opponents = await self.get_opponents(new_page)
+                matched_opponents = get_similar_key(opponents, self.odds_store.data)
+                if (matched_opponents in matches) or (len(matches) == 0):
 
-                    opponents = await self.get_opponents(new_page)
-
-                    await self.close_pop_up(new_page)
                     # to be enhanced
-                    for bet_name in ["1N2"]:
-                        bet_identifier = f"{opponents}_{bet_name}"
-
+                    for bet_name in self.bets:
+                        print(bet_name)
                         bet_locators = self.get_bet_locators(new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
                             odd = await loc.text_content()
 
-                            matched_key = get_similar_key(
-                                bet_identifier, self.odds_store.data
-                            )
-                            print("matched", matched_key)
                             await self.odds_store.update(
-                                matched_key,
+                                matched_opponents,
+                                bet_name,
                                 int(odd_identifier),
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
                             asyncio.create_task(
                                 self.monitor_element_changes(
-                                    matched_key, odd_identifier, loc, 2
+                                    matched_opponents,
+                                    bet_name,
+                                    odd_identifier,
+                                    loc,
+                                    2,
                                 )
                             )
                             print(
-                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of  {bet_identifier}== {matched_key}: {odd_identifier} in plateform {self.plateform}"
+                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
                             )
+                else:
+                    await new_page.close()
+        await page.close()
+        await page_1.close()

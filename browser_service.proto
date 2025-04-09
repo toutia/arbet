@@ -11,6 +11,7 @@ service BrowserService {
 message Command {
     string plateform = 1;
     string link= 2;
+    repeated string matches= 3 ;
 
 
 }

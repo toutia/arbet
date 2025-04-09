@@ -1,7 +1,7 @@
 from fuzzywuzzy import fuzz
 
 
-def get_similar_key(target, data_dict, threshold=80):
+def get_similar_key(target, data_dict, threshold=60):
     best_match = None
     best_score = 0
 
