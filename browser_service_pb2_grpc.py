@@ -49,6 +49,11 @@ class BrowserServiceStub(object):
                 request_serializer=browser__service__pb2.Empty.SerializeToString,
                 response_deserializer=browser__service__pb2.Response.FromString,
                 _registered_method=True)
+        self.SubmitOpportunity = channel.unary_unary(
+                '/browser.BrowserService/SubmitOpportunity',
+                request_serializer=browser__service__pb2.Opportunity.SerializeToString,
+                response_deserializer=browser__service__pb2.Response.FromString,
+                _registered_method=True)
 
 
 class BrowserServiceServicer(object):
@@ -72,6 +77,12 @@ class BrowserServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def SubmitOpportunity(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_BrowserServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -88,6 +99,11 @@ def add_BrowserServiceServicer_to_server(servicer, server):
             'ShutdownBrowser': grpc.unary_unary_rpc_method_handler(
                     servicer.ShutdownBrowser,
                     request_deserializer=browser__service__pb2.Empty.FromString,
+                    response_serializer=browser__service__pb2.Response.SerializeToString,
+            ),
+            'SubmitOpportunity': grpc.unary_unary_rpc_method_handler(
+                    servicer.SubmitOpportunity,
+                    request_deserializer=browser__service__pb2.Opportunity.FromString,
                     response_serializer=browser__service__pb2.Response.SerializeToString,
             ),
     }
@@ -171,6 +187,33 @@ class BrowserService(object):
             target,
             '/browser.BrowserService/ShutdownBrowser',
             browser__service__pb2.Empty.SerializeToString,
+            browser__service__pb2.Response.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SubmitOpportunity(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/browser.BrowserService/SubmitOpportunity',
+            browser__service__pb2.Opportunity.SerializeToString,
             browser__service__pb2.Response.FromString,
             options,
             channel_credentials,

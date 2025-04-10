@@ -9,8 +9,8 @@ from utils import get_similar_key
 
 class NbManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "nb"
 
     async def get_match_locators(self, page):
@@ -21,24 +21,6 @@ class NbManager(Manager):
         if self.accepted_cookies == False:
             await page.get_by_role("button", name="Accepter").click()
             self.accepted_cookies = True
-
-    def get_bet_locators(self, page, bet):
-
-        locators = []
-        if bet == "1N2":
-            try:
-                buttons = (
-                    page.locator("div.parent-container-event")
-                    .nth(0)
-                    .locator("div.odds-box > span > span:nth-child(2)")
-                )
-                for i in range(3):
-                    locators.append(buttons.nth(i))
-            except Exception as e:
-                print(e)
-                pass
-        print(locators)
-        return locators
 
     def get_opponents(self, page):
 
@@ -88,10 +70,40 @@ class NbManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+        # Locate the iframe element
+
+        iframe = page.frame(name="pam_account")  #
+
+        await asyncio.sleep(1)
+
+        email = iframe.locator("input#login")
+
+        await email.click()
+        await asyncio.sleep(1)
+        await email.fill(self.credentials["email"])
+        await asyncio.sleep(1)
+
+        password = iframe.locator("input#password-login")
+        await asyncio.sleep(1)
+
+        await password.click()
+        await asyncio.sleep(1)
+        await password.fill(self.credentials["password"])
+
+        # Locate the button inside the iframe's content
+        signin_button = iframe.locator("button#signin")
+
+        # Wait for the button to be visible and then click it
+        await signin_button.click()
+
+        await asyncio.sleep(3)
+
+    async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
+        await self.connect(page)
         match_locators = await self.get_match_locators(page)
 
         print(
@@ -114,11 +126,11 @@ class NbManager(Manager):
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
-
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+                        bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
@@ -132,7 +144,10 @@ class NbManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
-                            asyncio.create_task(
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
+                            self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
@@ -147,3 +162,29 @@ class NbManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
+
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        main_div = page.locator("div#bettingslip-component").nth(0)
+
+        odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
+        # in order for trash to appear
+
+        text = await main_div.inner_text()
+        print(text)
+        if "prochain" not in text:
+            trash = main_div.locator("span#bettingslip-empty-all").nth(0)
+            await trash.click()
+
+        await odd_locator.click()
+        # fill stake
+        currency_input = main_div.locator("input[class='autostake-input-container']")
+        stake = str(stake).replace(".", ",")
+        await currency_input.press("Control+A")  # Select all
+        await currency_input.press("Backspace")  # Delete selected text
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = main_div.locator("button[id='bettingslip-submit']")
+        await bet_button.click()

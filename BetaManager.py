@@ -1,15 +1,31 @@
 import time
 import asyncio
+import grpc
+import browser_service_pb2
+import browser_service_pb2_grpc
+from collections import defaultdict
+
+from locators.all import get_platform_bet_locators
+import json
+
+
+def nested_dict():
+    return defaultdict(nested_dict)
 
 
 class Manager:
 
-    def __init__(self, context, odds_store):
+    def __init__(self, context, odds_store, browser_manager):
         self.context = context
         self.odds_store = odds_store
         self.plateform = "ps"
         self.accepted_cookies = False
         self.bets = ["1N2"]
+        self.locators = nested_dict()
+        self.browser_manager = browser_manager
+        self.pages = {}
+        with open("config.json") as f:
+            self.credentials = json.load(f)
 
     async def monitor_element_changes(
         self, matched_opponents, bet_name, odd_identifier, locator, check_interval=2
@@ -52,9 +68,24 @@ class Manager:
                     )
                 if inv_sum < 1:
                     print("  💰 Arbitrage Opportunity FOUND! 🚀")
+                    await self.browser_manager.SubmitOpportunity(
+                        matched_opponents, bet_name
+                    )
                 else:
                     print("  ⚖️  No Arbitrage")
                 print("-" * 40)
                 previous_text = current_text
 
             await asyncio.sleep(check_interval)
+
+    def fire_and_log(self, coro):
+        async def wrapper():
+            try:
+                await coro
+            except Exception as e:
+                print(f"Background task exception: {e}")
+
+        asyncio.create_task(wrapper())
+
+    def get_bet_locators(self, sport, page, bet_type):
+        return get_platform_bet_locators(self.plateform, sport, page, bet_type)

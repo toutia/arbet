@@ -17,3 +17,4 @@ build/
 # IDE files
 .vscode/
 .idea/
+config.json

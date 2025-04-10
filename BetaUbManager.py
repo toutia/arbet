@@ -5,12 +5,13 @@ import asyncio
 
 from BetaManager import Manager
 from utils import get_similar_key
+import re
 
 
 class UbManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "ub"
 
     async def get_match_locators(self, page):
@@ -27,21 +28,6 @@ class UbManager(Manager):
 
     # async def close_pop_up(self, page):
     #     await page.get_by_role("button", name="Fermer").click()
-
-    def get_bet_locators(self, page, bet):
-        locators = []
-        if bet == "1N2":
-            try:
-                buttons = (
-                    page.locator("section.marketcard")
-                    .nth(0)
-                    .locator("div.oddbox-value")
-                )
-                for i in range(3):
-                    locators.append(buttons.nth(i))
-            except Exception:
-                pass
-        return locators
 
     async def get_opponents(self, page):
         return "_".join(page.url.split("/")[-1].split("-")[:-1]).strip().lower()
@@ -89,13 +75,38 @@ class UbManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+
+        connection_button = page.get_by_role("button", name="Se connecter")
+
+        await connection_button.click()
+
+        email = page.locator("div.login-textfield-wrapper__username input")
+
+        await email.click(force=True)
+        await asyncio.sleep(3)
+        await email.fill(self.credentials["email"])
+
+        password = page.locator("div.login-textfield-wrapper__password input")
+        await asyncio.sleep(1)
+        await password.fill(self.credentials["password"])
+
+        birth = page.locator("div.login-textfield-wrapper__birthday input")
+        await asyncio.sleep(1)
+        await birth.fill("20051990")
+
+        connection_button = page.get_by_role("button", name="Connexion")
+
+        await connection_button.click()
+        await asyncio.sleep(3)
+
+    async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-
+        await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -123,11 +134,11 @@ class UbManager(Manager):
                 opponents = await self.get_opponents(new_page)
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
-
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+                        bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
@@ -140,6 +151,9 @@ class UbManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
                             asyncio.create_task(
                                 self.monitor_element_changes(
                                     matched_opponents,
@@ -155,3 +169,33 @@ class UbManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
+
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        main_div = page.locator("section.betslip")
+
+        odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
+        # in order for trash to appear
+
+        text = await main_div.inner_text()
+
+        if "commence" not in text:
+
+            trash = main_div.locator("button.btn--trash")
+            await trash.click()
+
+        await odd_locator.click()
+        # fill stake
+        currency_input = main_div.locator("div.input-stake input")
+        stake = str(stake).replace(".", ",")
+        await currency_input.click()
+        await currency_input.press("Control+A")  # Select all
+        await currency_input.press("Backspace")  # Delete selected text
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = main_div.locator(
+            "div.betslip-actions button", has_text=re.compile("parier", re.IGNORECASE)
+        )
+        await bet_button.click()

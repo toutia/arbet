@@ -4,38 +4,28 @@ import time
 import asyncio
 
 from BetaManager import Manager
-from utils import get_similar_key
+from utils import get_similar_key, type_like_human
 
 
 class BcManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "bc"
 
     async def get_match_locators(self, page):
 
-        return await page.locator("sports-events-event-card").locator(".event").all()
+        return (
+            await page.locator("sports-events-event-card")
+            .filter(has_not_text="Parier")
+            .locator(".event")
+            .all()
+        )
 
     async def accept_cookies(self, page):
         if self.accepted_cookies == False:
             await page.get_by_text("Continuer sans accepter").click()
             self.accepted_cookies = True
-
-    def get_bet_locators(self, page, bet):
-        locators = []
-        if bet == "1N2":
-            try:
-                buttons = (
-                    page.locator("sports-markets-single-market")
-                    .nth(0)
-                    .locator("button.is-odd")
-                )
-                for i in range(3):
-                    locators.append(buttons.nth(i).locator("span.btn_label").nth(1))
-            except Exception:
-                pass
-        return locators
 
     def get_opponents(self, page):
 
@@ -87,13 +77,39 @@ class BcManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+
+        connection_button = page.locator('button[data-qa="commonSignInButton"]')
+        async with page.expect_navigation():
+            await connection_button.click()
+
+        box_header = page.locator("div.box_header")
+
+        await box_header.click(force=True)
+        await page.keyboard.press("Tab")
+
+        await type_like_human(page, self.credentials["email"])
+        await page.keyboard.press("Tab")
+
+        await type_like_human(page, self.credentials["password"])
+
+        connection_button = page.get_by_role("button", name="Connexion")
+
+        await connection_button.click()
+
+        await asyncio.sleep(2)
+        await type_like_human(page, "20/05/1990")
+
+        validation_button = page.get_by_role("button", name="Valider")
+        await validation_button.click()
+
+    async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-
+        await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -113,11 +129,11 @@ class BcManager(Manager):
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
-
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+                        bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
@@ -130,7 +146,10 @@ class BcManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
-                            asyncio.create_task(
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
+                            self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
@@ -145,3 +164,31 @@ class BcManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
+
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        main_div = page.locator("div.progressiveBettingSlip")
+
+        odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
+        # in order for trash to appear
+
+        text = await main_div.locator(
+            "div.progressiveBettingSlip_headerTitle"
+        ).inner_text()
+        selections_number = int(text.split()[0])
+        if selections_number > 0:
+            more = main_div.locator("span.icon_more").nth(0)
+            await more.click()
+            trash = main_div.locator("span.icon_trash").nth(0)
+            await trash.click()
+
+        await odd_locator.click()
+        # fill stake
+        currency_input = main_div.locator("input[name='stakeField']").nth(0)
+        stake = str(stake).replace(".", ",")
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = main_div.locator("button[id='betBtn']")
+        await bet_button.click()

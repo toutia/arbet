@@ -14,6 +14,7 @@ from BetaNbManager import NbManager
 from odds_store import OddsStore
 import browser_service_pb2
 import browser_service_pb2_grpc
+from utils import compute_arbitrage_stakes
 
 
 class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
@@ -21,7 +22,6 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.playwright = None
         self.browser = None
         self.contexts = {}  # Platform-specific browser contexts
-        self.matches = {}
         self.odds_store = OddsStore()
         self.manager_classes = {
             "ps": PsManager,
@@ -33,6 +33,10 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             "nb": NbManager,
         }
         self.managers = {}
+        # self.threshold = 0.03
+        self.balances = {}
+        self.executed_opportunities = 0
+        self.max_executed = 20
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 
     async def StartBrowser(self, request, context):
@@ -50,7 +54,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             )
 
     def get_plateform_manager(self, plateform, context):
-        return self.manager_classes[plateform](context, self.odds_store)
+        return self.manager_classes[plateform](context, self.odds_store, self)
 
     async def GetBets(self, request, context):
         print(request)
@@ -58,9 +62,13 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             plateform = request.plateform
             link = request.link
             matches = request.matches
+            sport = request.sport
 
             if plateform not in self.contexts:
-                context = await self.browser.new_context(no_viewport=True)
+                context = await self.browser.new_context(
+                    no_viewport=True,
+                    # user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+                )
                 self.contexts[plateform] = context
 
             context = self.contexts[plateform]
@@ -69,7 +77,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 self.managers[plateform] = manager
             manager = self.managers[plateform]
 
-            await manager.get_bets(link, matches)  # Ensure get_bets() is async
+            await manager.get_bets(link, matches, sport)  # Ensure get_bets() is async
             self.odds_store.visualize()
 
         return browser_service_pb2.Response(status="success", message="Monitoring bets")
@@ -85,6 +93,39 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             return browser_service_pb2.Response(
                 status="success", message="Browser shutdown."
             )
+
+    async def SubmitOpportunity(self, opponents, bet_name):
+        print("opportunity being processed ")
+        # opponents = request.opponents
+        # bet_name = request.bet_name
+        message = ""
+        # may be  accelerate the rate of check by manager temporarimly here
+        data = self.odds_store.data[opponents][bet_name]
+        inv_sum = 0
+        odds = []
+        for outcome_name, outcome in data.outcomes.items():
+            odd = outcome.odd
+            odds.append(odd)
+            platform = outcome.platform
+            inv_sum += 1 / outcome.odd
+        if inv_sum < 1 and self.executed_opportunities < self.max_executed:
+            message = f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀"
+            stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=100)
+            print("Stakes (euros):", stakes)
+            print("Profit per outcome (euros):", profits)
+
+            # placing bet logic
+            # for odd_identifier, outcome in data.outcomes.items():
+            #     odd = outcome.odd
+            #     platform = outcome.platform
+            #     await self.managers[platform].place_bet(
+            #         opponents, bet_name, odd_identifier, stakes[odd_identifier]
+            #     )
+            # self.executed_opportunities += 1
+        else:
+            message = f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} ! 🚀"
+
+        print(message)
 
 
 async def serve():

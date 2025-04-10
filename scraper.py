@@ -2,8 +2,7 @@ import asyncio
 import grpc
 import browser_service_pb2
 import browser_service_pb2_grpc
-import time
-import yaml
+
 
 """
 a plateform == a context 
@@ -47,8 +46,8 @@ class Scraper:
 
     def __init__(self):
 
-        # self.plateforms = ["nb"]
-        self.plateforms = ["ps", "wm", "bc", "ub", "bw"]
+        self.plateforms = ["wm"]
+        # self.plateforms = ["ps", "wm", "bc", "ub", "bw", "nb"]
         self.paths = {
             "football": {
                 "ligue-1-mcdonalds": {
@@ -92,11 +91,22 @@ class Scraper:
                     "pi": "https://www.pinnacle.com/fr/soccer/uefa-champions-league/matchups/#all",
                     "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
                 },
-            }
+            },
+            "tennis": {
+                "monte-carlo": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-tennis/atp/monte-carlo",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/5/3/157507",
+                    "bc": "https://www.betclic.fr/tennis-stennis/monte-carlo-atp-c106",
+                    "ub": "https://www.unibet.fr/sport/tennis/atp/atp-1000-monte-carlo",
+                    "bw": "https://sports.bwin.fr/fr/sports/tennis-5/paris-sportifs/atp-6/atp-monte-carlo-mon-terre-12675",
+                    "nb": "https://www.netbet.fr/tennis/atp/monte-carlo-monaco",
+                }
+            },
         }
         self.leagues = [
             # ["football", "premier-league"],
             ["football", "champions-league"],
+            ["tennis", "monte-carlo"],
         ]
 
         self.matches = []
@@ -115,13 +125,17 @@ class Scraper:
             print(f"Start Browser: {response.message}")
             filtered_leagues = filter_paths(self.paths, self.leagues)
             for path, v in filtered_leagues.items():
+                sport = path[0]
                 for plateform, link in v.items():
                     if plateform in self.plateforms:
                         print(plateform, link)
                         # here send the matches filter self.matches
 
                         command = browser_service_pb2.Command(
-                            plateform=plateform, link=link, matches=self.matches
+                            plateform=plateform,
+                            link=link,
+                            matches=self.matches,
+                            sport=sport,
                         )
                         response = stub.GetBets(command)
                         print(f"Monitoring for {plateform}: {response.message}")

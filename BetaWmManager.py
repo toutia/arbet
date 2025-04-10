@@ -4,13 +4,13 @@ import re
 from datetime import datetime, timedelta
 import time
 from BetaManager import Manager
-from utils import get_similar_key
+from utils import get_similar_key, type_like_human
 
 
 class WmManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "wm"
         self.base_link = "https://www.winamax.fr/"
 
@@ -22,38 +22,11 @@ class WmManager(Manager):
     async def accept_cookies(self, page):
         await asyncio.sleep(3)
         if self.accepted_cookies == False:
-            await page.get_by_role("button", name="Tout accepter").click()
+            await page.get_by_role("button", name="Tout refuser").click()
             self.accepted_cookies = True
 
     async def close_pop_up(self, page):
         await page.get_by_role("button", name="Fermer").click()
-
-    def get_bet_locators(self, page, bet):
-        my_map = {
-            "1N2": [
-                lambda: page.locator("div[role='grid'] > div > div")
-                .nth(0)
-                .locator("span")
-                .nth(1),
-                lambda: page.locator("div[role='grid'] > div > div")
-                .nth(0)
-                .locator("span")
-                .nth(2),  # can be clicked and also we get it is text (odd)
-                lambda: page.locator("div[role='grid'] > div > div")
-                .nth(0)
-                .locator("span")
-                .nth(3),
-            ],
-        }
-        locators = []
-        for l in my_map[bet]:
-            try:
-                locator = l()
-                locators.append(locator)
-            except Exception as e:
-                print("here", e)
-                pass
-        return locators
 
     async def get_opponents(self, page):
         await asyncio.sleep(3)
@@ -149,7 +122,49 @@ class WmManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+
+        connection_button = page.get_by_role("link", name="Se connecter")
+        await connection_button.click()
+
+        iframe = page.frame(name="login")  #
+
+        await asyncio.sleep(1)
+
+        email = iframe.locator('input[placeholder="Email ou numéro de mobile"]')
+
+        await email.click()
+        await asyncio.sleep(1)
+        await type_like_human(page, self.credentials["email"])
+        # await email.fill(self.credentials["email"])
+        await asyncio.sleep(1)
+
+        password = iframe.locator('input[placeholder="Mot de passe"]')
+        await asyncio.sleep(1)
+
+        await password.click()
+        await asyncio.sleep(1)
+        await password.fill(self.credentials["password"])
+        await asyncio.sleep(1)
+        # Locate the button inside the iframe's content
+        signin_button = iframe.locator("button")
+
+        # Wait for the button to be visible and then click it
+        await signin_button.click()
+
+        connection_button = iframe.get_by_role("button", name="Se connecter")
+
+        await connection_button.click()
+
+        birth = iframe.locator('input[placeholder="JJ"]')
+        await birth.fill("20051990")
+
+        await asyncio.sleep(2)
+
+        connection_button = iframe.get_by_role("button", name="Se connecter")
+        await connection_button.click()
+
+    async def get_bets(self, link, matches, sport):
 
         page_1 = await self.context.new_page()
         await page_1.goto(self.base_link)
@@ -160,56 +175,78 @@ class WmManager(Manager):
         await self.accept_cookies(page)
 
         match_locators = await self.get_match_locators(page)
-        print(
-            f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
-        )
-        for e in match_locators:
-            # day_str, time_str = await self.get_day_time(e)
-            # print(
-            #     f"[{time.strftime('%H:%M:%S')}] Got  { day_str } {time_str}  in {self.plateform}"
-            # )
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
-            async with self.context.expect_page() as new_page_info:
+        await self.connect(page)
+        # print(
+        #     f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
+        # )
+        # for e in match_locators:
+        #     # day_str, time_str = await self.get_day_time(e)
+        #     # print(
+        #     #     f"[{time.strftime('%H:%M:%S')}] Got  { day_str } {time_str}  in {self.plateform}"
+        #     # )
+        #     # if self.is_less_than(
+        #     #     48, day_str=day_str.strip(), time_str=time_str.strip()
+        #     # ):
+        #     async with self.context.expect_page() as new_page_info:
 
-                await e.click(modifiers=["Control"])
-                new_page = await new_page_info.value
-                await new_page.wait_for_load_state("load")
-                await self.close_pop_up(new_page)
-                opponents = await self.get_opponents(new_page)
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                if (matched_opponents in matches) or (len(matches) == 0):
+        #         await e.click(modifiers=["Control"])
+        #         new_page = await new_page_info.value
+        #         await new_page.wait_for_load_state("load")
+        #         await self.close_pop_up(new_page)
+        #         opponents = await self.get_opponents(new_page)
+        #         matched_opponents = get_similar_key(opponents, self.odds_store.data)
+        #         if (matched_opponents in matches) or (len(matches) == 0):
+        #             self.pages[matched_opponents] = new_page
+        #             # to be enhanced
+        #             for bet_name in self.bets:
+        #                 print(bet_name)
+        #                 bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
-                    # to be enhanced
-                    for bet_name in self.bets:
-                        print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+        #                 for index, loc in enumerate(bet_locators):
+        #                     odd_identifier = index
+        #                     odd = await loc.text_content()
 
-                        for index, loc in enumerate(bet_locators):
-                            odd_identifier = index
-                            odd = await loc.text_content()
+        #                     await self.odds_store.update(
+        #                         matched_opponents,
+        #                         bet_name,
+        #                         int(odd_identifier),
+        #                         float(odd.replace(",", ".")),
+        #                         self.plateform,
+        #                     )
+        #                     self.locators[matched_opponents][bet_name][
+        #                         odd_identifier
+        #                     ] = loc
+        #                     self.fire_and_log(
+        #                         self.monitor_element_changes(
+        #                             matched_opponents,
+        #                             bet_name,
+        #                             odd_identifier,
+        #                             loc,
+        #                             2,
+        #                         )
+        #                     )
+        #                     print(
+        #                         f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
+        #                     )
+        #         else:
+        #             await new_page.close()
+        # await page.close()
+        # await page_1.close()
 
-                            await self.odds_store.update(
-                                matched_opponents,
-                                bet_name,
-                                int(odd_identifier),
-                                float(odd.replace(",", ".")),
-                                self.plateform,
-                            )
-                            asyncio.create_task(
-                                self.monitor_element_changes(
-                                    matched_opponents,
-                                    bet_name,
-                                    odd_identifier,
-                                    loc,
-                                    2,
-                                )
-                            )
-                            print(
-                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
-                            )
-                else:
-                    await new_page.close()
-        await page.close()
-        await page_1.close()
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        main_div = page.locator("div[data-testid='sticky']")
+        delete_button = main_div.locator("svg").nth(0)
+        await delete_button.click()
+        # click on odd
+        await self.locators[matched_opponents][bet_name][odd_identifier].click()
+
+        # fill stake
+        currency_input = main_div.locator("input").nth(0)
+        stake = str(stake).replace(".", ",")
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = main_div.locator("button")
+        await bet_button.click()

@@ -4,13 +4,14 @@ import time
 import asyncio
 
 from BetaManager import Manager
-from utils import get_similar_key
+from utils import get_similar_key, type_like_human
+import re
 
 
 class BwManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "bw"
 
     async def get_match_locators(self, page):
@@ -27,21 +28,6 @@ class BwManager(Manager):
 
     async def close_pop_up(self, page):
         await page.locator("fast-svg use").click()
-
-    def get_bet_locators(self, page, bet):
-        locators = []
-        if bet == "1N2":
-            try:
-                buttons = (
-                    page.locator("ms-option-panel")
-                    .nth(0)
-                    .locator("div.value.option-value")
-                )
-                for i in range(3):
-                    locators.append(buttons.nth(i))
-            except Exception:
-                pass
-        return locators
 
     async def get_opponents(self, page):
         return "_".join(page.url.split("/")[-1].split("-")[:-1]).strip().lower()
@@ -95,13 +81,47 @@ class BwManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+
+        connection_button = page.locator("span", has_text="Ouvrir une session")
+
+        await connection_button.click()
+
+        email = page.locator("input#userId")
+
+        await email.click(force=True)
+        await asyncio.sleep(3)
+        await email.fill(self.credentials["email"])
+
+        password = page.locator("div#password input")
+        await asyncio.sleep(1)
+        await password.fill(self.credentials["password"])
+
+        connection_button = page.get_by_role("button", name="se connecter")
+
+        await connection_button.click()
+        await asyncio.sleep(3)
+        # text_div = page.locator("div#login")
+        # text = await text_div.inner_text()
+        # print(text)
+        # if "avons" in text:
+        #     # await page.locator("fast-svg svg").click()
+        #     await asyncio.sleep(2)
+        #     await password.click()
+        #     await password.press("Control+A")  # Select all
+        #     await asyncio.sleep(0.4)
+        #     await password.press("Backspace")  # Delete selected text
+        #     await asyncio.sleep(0.5)
+        #     await password.type("Loopinfo1*", delay=100)
+        #     await connection_button.click()
+
+    async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-
+        await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -133,11 +153,11 @@ class BwManager(Manager):
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
-
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+                        bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
@@ -150,7 +170,10 @@ class BwManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
-                            asyncio.create_task(
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
+                            self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
@@ -165,3 +188,33 @@ class BwManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
+
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        main_div = page.locator("div.betslip__content")
+
+        odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
+        # in order for trash to appear
+
+        text = await main_div.inner_text()
+
+        if "Aucun" not in text:
+
+            trash = main_div.locator("span.betslip-picks-toolbar__remove-all")
+            await trash.click()
+            # confirm
+            await trash.click()
+
+        await odd_locator.click()
+        # fill stake
+        currency_input = main_div.locator("input.stake-input-value")
+        stake = str(stake).replace(".", ",")
+        await currency_input.click()
+        await currency_input.press("Control+A")  # Select all
+        await currency_input.press("Backspace")  # Delete selected text
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = main_div.locator("bs-digital-place-button.betslip-place-button")
+        await bet_button.click()

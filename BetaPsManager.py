@@ -9,8 +9,8 @@ from utils import get_similar_key
 
 class PsManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "ps"
 
     async def get_match_locators(self, page):
@@ -26,33 +26,6 @@ class PsManager(Manager):
         if self.accepted_cookies == False:
             await page.get_by_text("Continuer sans accepter").click()
             self.accepted_cookies = True
-
-    def get_bet_locators(self, page, bet):
-        my_map = {
-            "1N2": [
-                lambda: page.locator("div.psel-market-card")
-                .nth(0)
-                .get_by_role("button")
-                .nth(1),
-                lambda: page.locator("div.psel-market-card")
-                .nth(0)
-                .get_by_role("button")
-                .nth(2),  # can be clicked and also we get it is text (odd)
-                lambda: page.locator("div.psel-market-card")
-                .nth(0)
-                .get_by_role("button")
-                .nth(3),
-            ],
-        }
-        locators = []
-        for l in my_map[bet]:
-            try:
-                locator = l()
-                locators.append(locator)
-            except Exception as e:
-                pass
-
-        return locators
 
     def get_opponents(self, page):
 
@@ -97,12 +70,36 @@ class PsManager(Manager):
 
         return day_str, time_str
 
-    async def get_bets(self, link, matches):
+    async def connect(self, page):
+
+        connection_button = page.locator('button[pselautotestid="header_auth_btn"]')
+        await connection_button.click()
+        email = page.locator('input[name="email"]')
+        await email.click()
+        await email.type(self.credentials["email"], delay=100)
+        await page.keyboard.press("Tab")
+
+        await page.keyboard.press("Tab")
+
+        await page.keyboard.press("Tab")
+
+        await page.keyboard.type(self.credentials["password"], delay=200)
+        await page.keyboard.press("Tab")
+
+        await page.keyboard.press("Tab")
+        await page.keyboard.type("20051990", delay=100)
+        await page.keyboard.press("Tab")
+
+        await page.keyboard.press("Enter")
+        #  has_text=re.compile("parier", re.IGNORECASE)
+        await page.get_by_text("Non, merci").click()
+
+    async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-
+        await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -123,10 +120,11 @@ class PsManager(Manager):
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
 
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
-                        bet_locators = self.get_bet_locators(new_page, bet_name)
+                        bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
@@ -139,7 +137,10 @@ class PsManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
-                            asyncio.create_task(
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
+                            self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
@@ -154,3 +155,22 @@ class PsManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
+
+    async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
+        # clean
+        page = self.pages[matched_opponents]
+        delete_all = page.locator("span.icon-psel-bin").nth(0)
+        await delete_all.click()
+        # click on odd
+        await self.locators[matched_opponents][bet_name][odd_identifier].click()
+
+        # fill stake
+        currency_input = page.locator("input[placeholder='Mise']").nth(0)
+        stake = str(stake).replace(".", ",")
+
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        bet_button = page.locator("button.wcart-toBetButton")
+
+        await bet_button.click()

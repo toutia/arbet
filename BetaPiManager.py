@@ -9,8 +9,8 @@ from utils import get_similar_key
 
 class PiManager(Manager):
 
-    def __init__(self, context, odds_store):
-        super().__init__(context, odds_store)
+    def __init__(self, context, odds_store, browser_manager):
+        super().__init__(context, odds_store, browser_manager)
         self.plateform = "pi"
 
     async def get_match_locators(self, page):
@@ -138,7 +138,7 @@ class PiManager(Manager):
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
-
+                    self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
                         print(bet_name)
@@ -155,7 +155,10 @@ class PiManager(Manager):
                                 float(odd.replace(",", ".")),
                                 self.plateform,
                             )
-                            asyncio.create_task(
+                            self.locators[matched_opponents][bet_name][
+                                odd_identifier
+                            ] = loc
+                            self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
