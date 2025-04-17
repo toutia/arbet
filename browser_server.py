@@ -37,6 +37,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.balances = {}
         self.executed_opportunities = 0
         self.max_executed = 20
+        self.check_interval = 0.1
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 
     async def StartBrowser(self, request, context):
@@ -67,7 +68,6 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             if plateform not in self.contexts:
                 context = await self.browser.new_context(
                     no_viewport=True,
-                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
                 )
                 self.contexts[plateform] = context
 
@@ -96,6 +96,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
 
     async def SubmitOpportunity(self, opponents, bet_name):
         print("opportunity being processed ")
+
         # opponents = request.opponents
         # bet_name = request.bet_name
         message = ""

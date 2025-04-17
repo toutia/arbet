@@ -47,7 +47,7 @@ class Scraper:
     def __init__(self):
 
         self.plateforms = ["wm"]
-        # self.plateforms = ["ps", "wm", "bc", "ub", "bw", "nb"]
+        # self.plateforms = ["ps", "bc", "ub", "bw", "nb"]
         self.paths = {
             "football": {
                 "ligue-1-mcdonalds": {
@@ -56,7 +56,7 @@ class Scraper:
                     "bc": "https://www.betclic.fr/football-sfootball/ligue-1-mcdonald-s-c4",
                     "ub": "https://www.unibet.fr/sport/football/france/ligue-1-mcdonalds",
                     "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
-                    "pi": "https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all",
+                    "nb": "https://www.netbet.fr/football/france/ligue-1-mcdonald-stm",
                 },
                 "d1-estonie": {
                     "ps": " https://www.enligne.parionssport.fdj.fr/paris-football/estonie/d1-estonie",
@@ -71,8 +71,9 @@ class Scraper:
                     "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/19",
                     "bc": "https://www.betclic.fr/football-sfootball/ligue-2-bkt-c19",
                     "ub": "https://www.unibet.fr/sport/football/france/ligue-2-bkt",
-                    "bw": "",
-                    "nb": "https://www.pinnacle.com/fr/soccer/france-ligue-2/matchups/#all",
+                    # manipulate url exemple /france then select comptition
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-2-102376",
+                    "nb": "https://www.netbet.fr/football/france/ligue-2-bkt-r",
                 },
                 "premier-league": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/angleterre/premier-league",
@@ -91,6 +92,14 @@ class Scraper:
                     "pi": "https://www.pinnacle.com/fr/soccer/uefa-champions-league/matchups/#all",
                     "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
                 },
+                "d1-paraguay": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/paraguay/d1-paraguay",
+                    "bc": "https://www.betclic.fr/football-sfootball/paraguay-primera-division-c5642",
+                    "ub": "https://www.unibet.fr/sport/football/paraguay/primera-division",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/paraguay-48/primera-division-apertura-102267",
+                    # acceuil football toutes l'offre football (tab) en bas choisir le pays
+                    "nb": "https://www.netbet.fr/football/paraguay/primera-division",
+                },
             },
             "tennis": {
                 "monte-carlo": {
@@ -105,8 +114,9 @@ class Scraper:
         }
         self.leagues = [
             # ["football", "premier-league"],
-            ["football", "champions-league"],
-            ["tennis", "monte-carlo"],
+            # ["football", "d1-paraguay"],
+            # ["tennis", "monte-carlo"],
+            ["football", "ligue-1-mcdonalds"],
         ]
 
         self.matches = []
@@ -137,7 +147,10 @@ class Scraper:
                             matches=self.matches,
                             sport=sport,
                         )
-                        response = stub.GetBets(command)
+                        try:
+                            response = stub.GetBets(command)
+                        except Exception as e:
+                            print(e)
                         print(f"Monitoring for {plateform}: {response.message}")
 
 

@@ -1,10 +1,6 @@
-import time
+from datetime import datetime
 import asyncio
-import grpc
-import browser_service_pb2
-import browser_service_pb2_grpc
 from collections import defaultdict
-
 from locators.all import get_platform_bet_locators
 import json
 
@@ -20,6 +16,7 @@ class Manager:
         self.odds_store = odds_store
         self.plateform = "ps"
         self.accepted_cookies = False
+        self.is_connected = False
         self.bets = ["1N2"]
         self.locators = nested_dict()
         self.browser_manager = browser_manager
@@ -28,21 +25,28 @@ class Manager:
             self.credentials = json.load(f)
 
     async def monitor_element_changes(
-        self, matched_opponents, bet_name, odd_identifier, locator, check_interval=2
+        self, matched_opponents, bet_name, odd_identifier, locator
     ):
 
         previous_text = await locator.text_content()
+        check_interval = 0.5
 
         while True:
-
-            current_text = await locator.text_content()
+            try:
+                current_text = await locator.text_content()
+            except Exception as e:
+                print(f"{self.plateform }  unable to get odd value: {e}")
             # print(
             #     f"[{time.strftime('%H:%M:%S')}] Checking  {bet_identifier}: {odd_identifier} in {self.plateform}"
             # )
             if current_text != previous_text:
-                print(
-                    f"[{time.strftime('%H:%M:%S')}] Element changed match : {matched_opponents} | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform} |  {previous_text} --->  {current_text}"
+                now = datetime.now()
+                timestamp = now.strftime("%H:%M:%S.") + f"{now.microsecond // 1000:03d}"
+                log_line = (
+                    f"[{timestamp}] Element changed match : {matched_opponents} | bet : {bet_name}  | "
+                    f"odd : {odd_identifier} in plateform {self.plateform} |  {previous_text} --->  {current_text}"
                 )
+                print(log_line)
                 # with giveninformation updated central store for bets
 
                 await self.odds_store.update(
@@ -54,11 +58,13 @@ class Manager:
                 )
                 bet_data = self.odds_store.data[matched_opponents][bet_name]
 
+                dt = datetime.fromtimestamp(bet_data.last_updated)
                 print(f"🎯 Opponents: {matched_opponents}")
                 print(f"🎯 bet Name: {bet_name}")
-                print(
-                    f"  ⏱ Last Updated: {time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(bet_data.last_updated))}"
+                formatted_time = (
+                    dt.strftime("%Y-%m-%d %H:%M:%S.") + f"{dt.microsecond // 1000:03d}"
                 )
+                print(f"  ⏱ Last Updated: {formatted_time}")
                 print("  🧾 Outcomes:")
                 inv_sum = 0
                 for outcome_name, outcome in bet_data.outcomes.items():
@@ -71,8 +77,10 @@ class Manager:
                     await self.browser_manager.SubmitOpportunity(
                         matched_opponents, bet_name
                     )
+                    check_interval = 0.2
                 else:
                     print("  ⚖️  No Arbitrage")
+                    check_interval = 0.5
                 print("-" * 40)
                 previous_text = current_text
 
@@ -83,7 +91,7 @@ class Manager:
             try:
                 await coro
             except Exception as e:
-                print(f"Background task exception: {e}")
+                print(f"{self.plateform }  Background task exception: {e}")
 
         asyncio.create_task(wrapper())
 

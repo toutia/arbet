@@ -103,13 +103,16 @@ class BcManager(Manager):
         validation_button = page.get_by_role("button", name="Valider")
         await validation_button.click()
 
+        self.is_connected = True
+
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        await self.connect(page)
+        # if not self.is_connected:
+        #     await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -155,7 +158,6 @@ class BcManager(Manager):
                                     bet_name,
                                     odd_identifier,
                                     loc,
-                                    2,
                                 )
                             )
                             print(

@@ -6,6 +6,8 @@ import time
 from BetaManager import Manager
 from utils import get_similar_key, type_like_human
 
+import json
+
 
 class WmManager(Manager):
 
@@ -26,7 +28,12 @@ class WmManager(Manager):
             self.accepted_cookies = True
 
     async def close_pop_up(self, page):
-        await page.get_by_role("button", name="Fermer").click()
+        try:
+            # Try to find and click the "Fermer" button within 3 seconds
+            await page.get_by_role("button", name="Fermer").click(timeout=3000)
+        except:
+            # If not found within 3 seconds, just continue
+            pass
 
     async def get_opponents(self, page):
         await asyncio.sleep(3)
@@ -122,57 +129,39 @@ class WmManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
+    async def connect(self):
+        # Load cookies from EditThisCookie
+        with open("cookies/wm_cookies.json", "r") as f:
+            raw_cookies = json.load(f)
 
-        connection_button = page.get_by_role("link", name="Se connecter")
-        await connection_button.click()
-
-        iframe = page.frame(name="login")
-        email = iframe.locator('input[placeholder="Email ou numéro de mobile"]')
-        await email.click()
-        await asyncio.sleep(1)
-        await type_like_human(page, "ayoubtoutiàgmail.com")
-        # await email.fill(self.credentials["email"])
-        await asyncio.sleep(1)
-
-        password = iframe.locator('input[placeholder="Mot de passe"]')
-        await password.click()
-        await asyncio.sleep(3)
-        await type_like_human(page, self.credentials["password"])
-
-        await asyncio.sleep(1)
-        await email.press("Control+A")
-        # Select all
-        await asyncio.sleep(2)
-        await email.press("Backspace")
-        await type_like_human(page, self.credentials["email"])
-
-        # Locate the button inside the iframe's content
-        connection_button = iframe.get_by_role("button", name="Se connecter")
-        await connection_button.click()
-        await asyncio.sleep(2)
-
-        birth = iframe.locator('input[placeholder="JJ"]')
-        await birth.fill("20051990")
-
-        await asyncio.sleep(2)
-
-        connection_button = iframe.get_by_role("button", name="Se connecter")
-        await connection_button.click()
+        # Convert to Playwright format
+        cookies = []
+        for c in raw_cookies:
+            cookies.append(
+                {
+                    "name": c["name"],
+                    "value": c["value"],
+                    "domain": c["domain"],
+                    "path": c.get("path", "/"),
+                    "httpOnly": c.get("httpOnly", False),
+                    "secure": c.get("secure", False),
+                    "expires": (
+                        int(c["expirationDate"]) if "expirationDate" in c else -1
+                    ),
+                }
+            )
+        await self.context.add_cookies(cookies)
 
     async def get_bets(self, link, matches, sport):
 
-        page_1 = await self.context.new_page()
-        await page_1.goto(self.base_link)
-        await self.accept_cookies(page_1)
-        await self.connect(page_1)
         page = await self.context.new_page()
+
+        await self.connect()
         await page.goto(link)
         await self.close_pop_up(page)
-        await self.accept_cookies(page)
 
         match_locators = await self.get_match_locators(page)
-        await self.connect(page)
+        # await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -189,7 +178,7 @@ class WmManager(Manager):
                 await e.click(modifiers=["Control"])
                 new_page = await new_page_info.value
                 await new_page.wait_for_load_state("load")
-                await self.close_pop_up(new_page)
+                # await self.close_pop_up(new_page)
                 opponents = await self.get_opponents(new_page)
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
@@ -219,7 +208,6 @@ class WmManager(Manager):
                                     bet_name,
                                     odd_identifier,
                                     loc,
-                                    2,
                                 )
                             )
                             print(

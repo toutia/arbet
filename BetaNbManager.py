@@ -99,11 +99,15 @@ class NbManager(Manager):
 
         await asyncio.sleep(3)
 
+        self.is_connected = True
+
     async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
-        await self.connect(page)
+        # if not self.is_connected:
+        #     await self.connect(page)
+        await page.goto(link)
         match_locators = await self.get_match_locators(page)
 
         print(
@@ -153,7 +157,6 @@ class NbManager(Manager):
                                     bet_name,
                                     odd_identifier,
                                     loc,
-                                    2,
                                 )
                             )
                             print(

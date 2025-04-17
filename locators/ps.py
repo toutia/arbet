@@ -13,7 +13,9 @@ def get_locators(sport, page, bet_type):
 def get_1n2_football(sport, page, bet_type):
     locators = []
     try:
-        buttons = page.locator("div.psel-market-card").first.get_by_role("button")
+        buttons = page.locator(
+            "//div[@class='psel-market-card' and .//span[@class='psel-title-market__label' and (normalize-space(text())='1 N 2 - 90 Mins' or normalize-space(text())='1 N 2 - Live 90 Mins')] ]"
+        ).first.get_by_role("button")
         for i in range(1, 4):
             locators.append(buttons.nth(i))
     except Exception as e:
@@ -24,7 +26,9 @@ def get_1n2_football(sport, page, bet_type):
 def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
-        buttons = page.locator("div.psel-market-card").first.get_by_role("button")
+        buttons = page.locator(
+            "//div[@class='psel-market-card' and .//span[@class='psel-title-market__label' and (normalize-space(text())='1 N 2 - 90 Mins' or normalize-space(text())='1 N 2 - Live 90 Mins')] ]"
+        ).first.get_by_role("button")
         for i in range(1, 3):
             locators.append(buttons.nth(i))
     except Exception as e:

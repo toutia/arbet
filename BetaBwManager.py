@@ -101,19 +101,8 @@ class BwManager(Manager):
 
         await connection_button.click()
         await asyncio.sleep(3)
-        # text_div = page.locator("div#login")
-        # text = await text_div.inner_text()
-        # print(text)
-        # if "avons" in text:
-        #     # await page.locator("fast-svg svg").click()
-        #     await asyncio.sleep(2)
-        #     await password.click()
-        #     await password.press("Control+A")  # Select all
-        #     await asyncio.sleep(0.4)
-        #     await password.press("Backspace")  # Delete selected text
-        #     await asyncio.sleep(0.5)
-        #     await password.type("Loopinfo1*", delay=100)
-        #     await connection_button.click()
+
+        self.is_connected = True
 
     async def get_bets(self, link, matches, sport):
 
@@ -121,7 +110,8 @@ class BwManager(Manager):
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        await self.connect(page)
+        # if not self.is_connected:
+        #     await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -179,7 +169,6 @@ class BwManager(Manager):
                                     bet_name,
                                     odd_identifier,
                                     loc,
-                                    2,
                                 )
                             )
                             print(
