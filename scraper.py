@@ -47,7 +47,7 @@ class Scraper:
     def __init__(self):
 
         self.plateforms = ["wm"]
-        # self.plateforms = ["ps", "bc", "ub", "bw", "nb"]
+        # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
                 "ligue-1-mcdonalds": {
@@ -93,11 +93,11 @@ class Scraper:
                     "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
                 },
                 "d1-paraguay": {
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/paraguay-48/primera-division-apertura-102267",
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/paraguay/d1-paraguay",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/280/3133",
                     "bc": "https://www.betclic.fr/football-sfootball/paraguay-primera-division-c5642",
                     "ub": "https://www.unibet.fr/sport/football/paraguay/primera-division",
-                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/paraguay-48/primera-division-apertura-102267",
-                    # acceuil football toutes l'offre football (tab) en bas choisir le pays
                     "nb": "https://www.netbet.fr/football/paraguay/primera-division",
                 },
             },
@@ -116,10 +116,11 @@ class Scraper:
             # ["football", "premier-league"],
             # ["football", "d1-paraguay"],
             # ["tennis", "monte-carlo"],
-            ["football", "ligue-1-mcdonalds"],
+            # ["football", "ligue-1-mcdonalds"],
+            ["football", "d1-paraguay"],
         ]
 
-        self.matches = []
+        self.matches = ["libertad_guarani"]
 
     async def get_bets(self):
         options = [

@@ -5,6 +5,7 @@ package browser;
 service BrowserService {
     rpc StartBrowser(Empty) returns (Response);
     rpc GetBets(Command) returns (Response);
+    rpc PlaceCombined(Command) returns (Response);
     rpc ShutdownBrowser(Empty) returns (Response);
     rpc SubmitOpportunity(Opportunity) returns (Response);
 }

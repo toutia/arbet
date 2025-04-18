@@ -50,3 +50,46 @@ async def type_like_human(page, text: str, min_delay=0.05, max_delay=0.2):
     for char in text:
         await page.keyboard.type(char)
         await asyncio.sleep(random.uniform(min_delay, max_delay))
+
+
+async def human_like_mouse_move(page, locator, start_pos=None):
+
+    await locator.wait_for(state="visible")
+
+    box = await locator.bounding_box()
+    print(box)
+    if not box:
+        print("Could not get bounding box.")
+        return None
+
+    # Final destination is a random point within the element
+    dest_x = box["x"] + random.uniform(15, box["width"] - 15)
+    dest_y = box["y"] + random.uniform(15, box["height"] - 15)
+
+    # Start from provided position, or random position on screen
+    viewport = page.viewport_size or {"width": 1920, "height": 1080}
+    if start_pos:
+        start_x, start_y = start_pos
+    else:
+        start_x = random.randint(0, int(viewport["width"] / 2))
+        start_y = random.randint(0, int(viewport["height"] / 2))
+
+    # Random number of steps
+    steps = random.randint(1, 10)
+
+    for i in range(steps):
+        t = i / steps
+        jitter_x = random.uniform(-3, 3)
+        jitter_y = random.uniform(-3, 3)
+        move_x = start_x + (dest_x - start_x) * t + jitter_x
+        move_y = start_y + (dest_y - start_y) * t + jitter_y
+        print(f"Moving to: {move_x}, {move_y}")
+        await page.mouse.move(move_x, move_y)
+
+        await asyncio.sleep(random.uniform(0.01, 0.05))
+
+    # Final precise move to the target point
+    await page.mouse.move(dest_x, dest_y)
+
+    # Return final position
+    return (dest_x, dest_y)

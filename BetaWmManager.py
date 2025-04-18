@@ -24,13 +24,13 @@ class WmManager(Manager):
     async def accept_cookies(self, page):
         await asyncio.sleep(3)
         if self.accepted_cookies == False:
-            await page.get_by_role("button", name="Tout accepter").click()
+            await page.get_by_role("button", name="Tout accepter").click(timeout=1000)
             self.accepted_cookies = True
 
     async def close_pop_up(self, page):
         try:
             # Try to find and click the "Fermer" button within 3 seconds
-            await page.get_by_role("button", name="Fermer").click(timeout=3000)
+            await page.get_by_role("button", name="Fermer").click(timeout=1000)
         except:
             # If not found within 3 seconds, just continue
             pass
@@ -151,17 +151,27 @@ class WmManager(Manager):
                 }
             )
         await self.context.add_cookies(cookies)
+        self.accepted_cookies == True
+        self.is_connected = True
 
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
 
-        await self.connect()
+        if not self.is_connected:
+            await self.connect()
+
         await page.goto(link)
+
         await self.close_pop_up(page)
+        if not self.accept_cookies:
+            await self.accept_cookies(page)
+        await self.close_pop_up(page)
+        if not self.accept_cookies:
+            await self.accept_cookies(page)
 
         match_locators = await self.get_match_locators(page)
-        # await self.connect(page)
+
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -178,7 +188,7 @@ class WmManager(Manager):
                 await e.click(modifiers=["Control"])
                 new_page = await new_page_info.value
                 await new_page.wait_for_load_state("load")
-                # await self.close_pop_up(new_page)
+                await self.close_pop_up(new_page)
                 opponents = await self.get_opponents(new_page)
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if (matched_opponents in matches) or (len(matches) == 0):
@@ -216,7 +226,6 @@ class WmManager(Manager):
                 else:
                     await new_page.close()
         await page.close()
-        await page_1.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
         # clean
@@ -234,4 +243,28 @@ class WmManager(Manager):
         await page.keyboard.press("Tab")
 
         bet_button = main_div.locator("button")
-        await bet_button.click()
+        if await self.check_availability(
+            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
+        ):
+            # check that the opportunity still exists then click on the button TODO click two times ??
+            data = self.odds_store.data[matched_opponents][bet_name]
+            inv_sum = 0
+
+            for outcome_name, outcome in data.outcomes.items():
+                inv_sum += 1 / outcome.odd
+            if inv_sum < 1:
+                if "Accepter les changements" in await bet_button.inner_text():
+                    await bet_button.click()
+                await bet_button.click()
+                return (
+                    True,
+                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                )
+            else:
+                return (
+                    False,
+                    f"{self.plateform}: every thing available but opportunity not kept ",
+                )
+
+        else:
+            return False, f"{self.plateform}: Not available"

@@ -1,8 +1,11 @@
 from datetime import datetime
 import asyncio
 from collections import defaultdict
+import random
 from locators.all import get_platform_bet_locators
 import json
+
+from utils import type_like_human
 
 
 def nested_dict():
@@ -32,6 +35,11 @@ class Manager:
         check_interval = 0.5
 
         while True:
+            if not await self.check_availability(
+                locator, matched_opponents, bet_name, odd_identifier, name="odd button"
+            ):
+                continue
+
             try:
                 current_text = await locator.text_content()
             except Exception as e:
@@ -97,3 +105,71 @@ class Manager:
 
     def get_bet_locators(self, sport, page, bet_type):
         return get_platform_bet_locators(self.plateform, sport, page, bet_type)
+
+    async def get_winning_index(self, match_opponents, bet_name):
+
+        context = self.browser_manager.browser.contexts[0]
+
+        page = context.pages[0]
+
+        text_area = page.locator('textarea[placeholder="Message ChatGPT"]')
+        prompt = f"""Given these match opponents : { match_opponents } that will play soon a football match what is your prediction for {bet_name} that is the match result * \
+           reply just by  0 if you  say team 1 ,   1 if it will be a draw and  2 for team 2 winning the match \
+           consider all the circomstances (player absence stage of the comptition , mentality , advantage , motivation ...) """
+
+        for char in prompt:
+            await page.keyboard.type(char)
+            await asyncio.sleep(random.uniform(0.05, 0.2))
+
+        await page.locator('button[data-testid="send-button"]').click()
+
+        text = await page.locator('//p[@data-start="0"]').last.text_content()
+
+        print(text)
+
+        return text
+
+    async def check_availability(
+        self, locator, matched_opponents, bet_name, odd_identifier, name="odd button"
+    ):
+        if await locator.count() == 0:
+            print(
+                f"platform {self.plateform} : {name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  "
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
+        if not (await locator.is_enabled() and await locator.is_visible()):
+            print(
+                f"platform {self.plateform} : {name}  is not enabled or not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
+
+        classes = await locator.get_attribute("class")
+
+        if classes and "disabled" in classes:
+            print(
+                f"platform {self.plateform} : {name}  is disabled by class  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
+
+        return True

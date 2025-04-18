@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+import json
 import time
 import asyncio
 
@@ -96,7 +97,7 @@ class PsManager(Manager):
 
         try:
 
-            await page.get_by_role("button", name="Continuer").click()
+            await page.get_by_role("button", name="Continuer").click(timeout=1000)
         except Exception as e:
             print(e)
 
@@ -107,8 +108,8 @@ class PsManager(Manager):
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        # if not self.is_connected:
-        #     await self.connect(page)
+        if not self.is_connected:
+            await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -178,4 +179,67 @@ class PsManager(Manager):
 
         bet_button = page.locator("button.wcart-toBetButton")
 
-        await bet_button.click()
+        if await self.check_availability(
+            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
+        ):
+            # check that the opportunity still exists then click on the button TODO click two times ??
+            data = self.odds_store.data[matched_opponents][bet_name]
+            inv_sum = 0
+
+            for outcome_name, outcome in data.outcomes.items():
+                inv_sum += 1 / outcome.odd
+            if inv_sum < 1:
+                if "Accepter les changements" in await bet_button.inner_text():
+                    await bet_button.click()
+
+                await bet_button.click()
+                # await page.get_by_role("button", "FERMER").click()
+                return (
+                    True,
+                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                )
+            else:
+                return (
+                    False,
+                    f"{self.plateform}: every thing available but opportunity not kept ",
+                )
+
+        else:
+            return False, f"{self.plateform}: Not available"
+
+    async def place_combined(self):
+        # already filled odds store with the matches for one platform
+        # iterate over matches
+        # clean if it not alreaduy clean
+
+        combined = []
+        page = self.pages[list(self.locators.keys())[0]]
+        delete_all = page.locator("span.icon-psel-bin").nth(0)
+        await delete_all.click()
+
+        for matched_opponents, v in self.locators.items():
+
+            for bet_name, locators in v.items():
+                index = await self.get_winning_index(matched_opponents, bet_name)
+                print(f"index here {index}")
+                combined.append(locators[int(index)])
+
+        print(combined)
+
+        for locator in combined:
+            await locator.click()
+
+        # fill stake
+        currency_input = page.locator("input[placeholder='Mise']").nth(0)
+        stake = str(stake).replace(".", ",")
+
+        await currency_input.type(stake, delay=100)
+        await page.keyboard.press("Tab")
+
+        # bet_button = page.locator("button.wcart-toBetButton")
+
+        # await bet_button.click()
+
+        # may be we need to click on Fermer ?
+
+        # await page.get_by_role("button", "Fermer").click()

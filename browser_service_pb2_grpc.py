@@ -44,6 +44,11 @@ class BrowserServiceStub(object):
                 request_serializer=browser__service__pb2.Command.SerializeToString,
                 response_deserializer=browser__service__pb2.Response.FromString,
                 _registered_method=True)
+        self.PlaceCombined = channel.unary_unary(
+                '/browser.BrowserService/PlaceCombined',
+                request_serializer=browser__service__pb2.Command.SerializeToString,
+                response_deserializer=browser__service__pb2.Response.FromString,
+                _registered_method=True)
         self.ShutdownBrowser = channel.unary_unary(
                 '/browser.BrowserService/ShutdownBrowser',
                 request_serializer=browser__service__pb2.Empty.SerializeToString,
@@ -71,6 +76,12 @@ class BrowserServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def PlaceCombined(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def ShutdownBrowser(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -93,6 +104,11 @@ def add_BrowserServiceServicer_to_server(servicer, server):
             ),
             'GetBets': grpc.unary_unary_rpc_method_handler(
                     servicer.GetBets,
+                    request_deserializer=browser__service__pb2.Command.FromString,
+                    response_serializer=browser__service__pb2.Response.SerializeToString,
+            ),
+            'PlaceCombined': grpc.unary_unary_rpc_method_handler(
+                    servicer.PlaceCombined,
                     request_deserializer=browser__service__pb2.Command.FromString,
                     response_serializer=browser__service__pb2.Response.SerializeToString,
             ),
@@ -159,6 +175,33 @@ class BrowserService(object):
             request,
             target,
             '/browser.BrowserService/GetBets',
+            browser__service__pb2.Command.SerializeToString,
+            browser__service__pb2.Response.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def PlaceCombined(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/browser.BrowserService/PlaceCombined',
             browser__service__pb2.Command.SerializeToString,
             browser__service__pb2.Response.FromString,
             options,

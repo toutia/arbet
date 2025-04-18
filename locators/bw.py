@@ -13,9 +13,9 @@ def get_locators(sport, page, bet_type):
 def get_1n2_football(sport, page, bet_type):
     locators = []
     try:
-        buttons = (
-            page.locator("ms-option-panel").nth(0).locator("div.value.option-value")
-        )
+        buttons = page.locator(
+            "//ms-option-panel[//span[@class='market-name' and normalize-space(text())='Résultat du match'] ]"
+        ).first.locator("div.value.option-value")
         for i in range(3):
             locators.append(buttons.nth(i))
     except Exception as e:
@@ -26,9 +26,9 @@ def get_1n2_football(sport, page, bet_type):
 def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
-        buttons = (
-            page.locator("ms-option-panel").nth(0).locator("div.value.option-value")
-        )
+        buttons = page.locator(
+            "//ms-option-panel[//span[@class='market-name' and normalize-space(text())='Résultat du match'] ]"
+        ).first.locator("div.value.option-value")
         for i in range(2):
             locators.append(buttons.nth(i))
     except Exception as e:

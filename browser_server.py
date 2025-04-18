@@ -1,4 +1,5 @@
 import asyncio
+import json
 import grpc
 from collections import defaultdict
 from concurrent import futures
@@ -9,7 +10,7 @@ from BetaWmManager import WmManager
 from BetaBcManager import BcManager
 from BetaUbManager import UbManager
 from BetaBwManager import BwManager
-from BetaPiManager import PiManager
+
 from BetaNbManager import NbManager
 from odds_store import OddsStore
 import browser_service_pb2
@@ -29,15 +30,13 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             "bc": BcManager,
             "ub": UbManager,
             "bw": BwManager,
-            "pi": PiManager,
             "nb": NbManager,
         }
         self.managers = {}
         # self.threshold = 0.03
         self.balances = {}
         self.executed_opportunities = 0
-        self.max_executed = 20
-        self.check_interval = 0.1
+        self.max_executed = 1
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 
     async def StartBrowser(self, request, context):
@@ -47,6 +46,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 self.browser = await self.playwright.chromium.connect_over_cdp(
                     "http://127.0.0.1:9222/"
                 )
+
                 return browser_service_pb2.Response(
                     status="success", message="Browser started."
                 )
@@ -82,6 +82,18 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
 
         return browser_service_pb2.Response(status="success", message="Monitoring bets")
 
+    async def PlaceCombined(self, request, context):
+        async with self.lock:
+            plateform = request.plateform
+
+            manager = self.managers[plateform]
+
+            await manager.place_combined()  # Ensure get_bets() is async
+
+        return browser_service_pb2.Response(
+            status="success", message="placed combined "
+        )
+
     async def ShutdownBrowser(self, request, context):
         async with self.lock:
             if self.browser:
@@ -104,27 +116,36 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         data = self.odds_store.data[opponents][bet_name]
         inv_sum = 0
         odds = []
+        platforms = set()
+        ok = True
         for outcome_name, outcome in data.outcomes.items():
             odd = outcome.odd
             odds.append(odd)
             platform = outcome.platform
+            if platform in platforms:
+                ok = False
+            platforms.add(platform)
             inv_sum += 1 / outcome.odd
-        if inv_sum < 1 and self.executed_opportunities < self.max_executed:
+        if inv_sum < 1 and ok and self.executed_opportunities < self.max_executed:
             message = f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀"
-            stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=100)
+            stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=10)
             print("Stakes (euros):", stakes)
             print("Profit per outcome (euros):", profits)
 
             # placing bet logic
-            # for odd_identifier, outcome in data.outcomes.items():
-            #     odd = outcome.odd
-            #     platform = outcome.platform
-            #     await self.managers[platform].place_bet(
-            #         opponents, bet_name, odd_identifier, stakes[odd_identifier]
-            #     )
-            # self.executed_opportunities += 1
+            sorted_outcomes = sorted(
+                data.outcomes.items(), key=lambda item: item[1].odd
+            )
+            for odd_identifier, outcome in sorted_outcomes:
+                odd = outcome.odd
+                platform = outcome.platform
+                status, msg = await self.managers[platform].place_bet(
+                    opponents, bet_name, odd_identifier, stakes[odd_identifier]
+                )
+                print(status, msg)
+            self.executed_opportunities += 1
         else:
-            message = f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} ! 🚀"
+            message = f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.max_executed}  | plateforms {platforms}! 🚀"
 
         print(message)
 

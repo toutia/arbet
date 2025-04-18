@@ -111,8 +111,8 @@ class BcManager(Manager):
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        # if not self.is_connected:
-        #     await self.connect(page)
+        if not self.is_connected:
+            await self.connect(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -193,4 +193,30 @@ class BcManager(Manager):
         await page.keyboard.press("Tab")
 
         bet_button = main_div.locator("button[id='betBtn']")
-        await bet_button.click()
+        if await self.check_availability(
+            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
+        ):
+            # check that the opportunity still exists then click on the button TODO click two times ??
+            data = self.odds_store.data[matched_opponents][bet_name]
+            inv_sum = 0
+
+            for outcome_name, outcome in data.outcomes.items():
+                inv_sum += 1 / outcome.odd
+            if inv_sum < 1:
+                if "Accepter les changements" in await bet_button.inner_text():
+                    await bet_button.click()
+
+                await bet_button.click()
+
+                return (
+                    True,
+                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                )
+            else:
+                return (
+                    False,
+                    f"{self.plateform}: every thing available but opportunity not kept ",
+                )
+
+        else:
+            return False, f"{self.plateform}: Not available"

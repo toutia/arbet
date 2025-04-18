@@ -12,12 +12,11 @@ def get_locators(sport, page, bet_type):
 
 def get_1n2_football(sport, page, bet_type):
     locators = []
+
     try:
-        buttons = (
-            page.locator("div.parent-container-event")
-            .nth(0)
-            .locator("div.odds-box > span > span:nth-child(2)")
-        )
+        buttons = page.locator(
+            "//div[contains(@class, 'parent-container-event') and .//h3[normalize-space(text())='Qui va gagner le match ?']]"
+        ).first.locator("div.odds-box > span > span:nth-child(2)")
         for i in range(3):
             locators.append(buttons.nth(i))
 
@@ -29,11 +28,9 @@ def get_1n2_football(sport, page, bet_type):
 def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
-        buttons = (
-            page.locator("div.parent-container-event")
-            .nth(0)
-            .locator("div.odds-box > span > span:nth-child(2)")
-        )
+        buttons = page.locator(
+            "//div[contains(@class, 'parent-container-event') and .//h3[normalize-space(text())='Qui va gagner le match ?']]"
+        ).first.locator("div.odds-box > span > span:nth-child(2)")
         for i in range(2):
             locators.append(buttons.nth(i))
     except Exception as e:

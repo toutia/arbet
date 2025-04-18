@@ -1,10 +1,12 @@
 from datetime import datetime, timedelta
 
+import json
+import random
 import time
 import asyncio
 
 from BetaManager import Manager
-from utils import get_similar_key, type_like_human
+from utils import get_similar_key, human_like_mouse_move, type_like_human
 import re
 
 
@@ -83,35 +85,108 @@ class BwManager(Manager):
 
     async def connect(self, page):
 
-        connection_button = page.locator("span", has_text="Ouvrir une session")
+        # Load cookies from EditThisCookie
+        with open("cookies/bw_cookies.json", "r") as f:
+            raw_cookies = json.load(f)
 
-        await connection_button.click()
-
-        email = page.locator("input#userId")
-
-        await email.click(force=True)
-        await asyncio.sleep(3)
-        await email.fill(self.credentials["email"])
-
-        password = page.locator("div#password input")
-        await asyncio.sleep(1)
-        await password.fill(self.credentials["password"])
-
-        connection_button = page.get_by_role("button", name="se connecter")
-
-        await connection_button.click()
-        await asyncio.sleep(3)
-
+        # Convert to Playwright format
+        cookies = []
+        for c in raw_cookies:
+            cookies.append(
+                {
+                    "name": c["name"],
+                    "value": c["value"],
+                    "domain": c["domain"],
+                    "path": c.get("path", "/"),
+                    "httpOnly": c.get("httpOnly", False),
+                    "secure": c.get("secure", False),
+                    "expires": (
+                        int(c["expirationDate"]) if "expirationDate" in c else -1
+                    ),
+                }
+            )
+        await self.context.add_cookies(cookies)
+        self.accepted_cookies == True
         self.is_connected = True
+
+        # connection_button = page.locator("span", has_text="Ouvrir une session")
+        # last_pos = await human_like_mouse_move(page, connection_button)
+        # print(last_pos)
+
+        # await page.mouse.click(last_pos[0], last_pos[1])
+
+        # email = page.locator("input#userId")
+        # last_pos = await human_like_mouse_move(page, email, start_pos=last_pos)
+        # await asyncio.sleep(random.uniform(0.1, 4.3))
+        # await page.mouse.click(last_pos[0], last_pos[1])
+        # await asyncio.sleep(random.uniform(0.1, 4.3))
+        # await type_like_human(page, self.credentials["email"])
+
+        # password = page.locator("div#password input")
+        # last_pos = await human_like_mouse_move(page, password, start_pos=last_pos)
+        # await page.mouse.click(last_pos[0], last_pos[1])
+
+        # await asyncio.sleep(random.uniform(0.1, 4.3))
+        # # await password.fill(self.credentials["password"])
+        # await type_like_human(page, self.credentials["password"])
+        # await asyncio.sleep(random.uniform(0.1, 4.3))
+        # connection_button = page.get_by_role("button", name="se connecter")
+
+        # await page.keyboard.press("Enter")
+
+        # await asyncio.sleep(random.uniform(0.1, 4.3))
+
+        # error_msg = page.locator("//vn-message-panel[@scope='login']")
+
+        # if error_msg:
+        #     last_pos = await human_like_mouse_move(page, error_msg, start_pos=last_pos)
+        #     await page.mouse.dblclick(last_pos[0], last_pos[1])
+        #     text = await error_msg.inner_text()
+        #     if "Veuillez réessayer." in text:
+        #         # ressayer
+        #         last_pos = await human_like_mouse_move(page, email, start_pos=last_pos)
+
+        #         await asyncio.sleep(random.uniform(0.1, 4.3))
+
+        #         await page.mouse.click(last_pos[0], last_pos[1])
+        #         await asyncio.sleep(random.uniform(0.1, 4.3))
+        #         await page.keyboard.press("Tab")
+        #         await asyncio.sleep(random.uniform(0.1, 4.3))
+        #         # await password.fill(self.credentials["password"])
+        #         await type_like_human(page, self.credentials["password"])
+        #         await asyncio.sleep(random.uniform(0.1, 4.3))
+        #         await page.keyboard.press("Enter")
+
+        # # if error_msg:
+        # #     text = await error_msg.inner_text()
+        # #     if "Veuillez réessayer." in text or "incorrect" in text:
+        # #         # ressayer
+        # #         await asyncio.sleep(2)
+        # #         await email.click()
+        # #         await email.press("Control+A")  # Select all
+        # #         await email.press("Backspace")  # Delete selected text
+        # #         await email.type(self.credentials["email"], delay=100)
+        # #         await page.keyboard.press("Tab")
+
+        # #         await asyncio.sleep(1)
+
+        # #         # await password.fill(self.credentials["password"])
+        # #         await password.fill(self.credentials["password"])
+        # #         await asyncio.sleep(1)
+        # #         await connection_button.click()
+
+        # self.is_connected = True
 
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
+        if not self.is_connected:
+            await self.connect(page)
+
         await page.goto(link)
-        await self.accept_cookies(page)
+        # await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        # if not self.is_connected:
-        #     await self.connect(page)
+
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -206,4 +281,30 @@ class BwManager(Manager):
         await page.keyboard.press("Tab")
 
         bet_button = main_div.locator("bs-digital-place-button.betslip-place-button")
-        await bet_button.click()
+        if await self.check_availability(
+            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
+        ):
+            # check that the opportunity still exists then click on the button TODO click two times ??
+            data = self.odds_store.data[matched_opponents][bet_name]
+            inv_sum = 0
+
+            for outcome_name, outcome in data.outcomes.items():
+                inv_sum += 1 / outcome.odd
+            if inv_sum < 1:
+                if "Accepter les changements" in await bet_button.inner_text():
+                    await bet_button.click()
+
+                await bet_button.click()
+
+                return (
+                    True,
+                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                )
+            else:
+                return (
+                    False,
+                    f"{self.plateform}: every thing available but opportunity not kept ",
+                )
+
+        else:
+            return False, f"{self.plateform}: Not available"

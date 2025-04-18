@@ -13,9 +13,12 @@ def get_locators(sport, page, bet_type):
 def get_1n2_football(sport, page, bet_type):
     locators = []
     try:
-        buttons = page.locator("div[role='grid'] > div > div").first.locator("span")
+        spans = page.locator(
+            "//div[@role='grid']/div/div[1][//span[1]/div[normalize-space(text())='Résultat']]//span"
+        )
+
         for i in range(1, 4):
-            locators.append(buttons.nth(i))
+            locators.append(spans.nth(i))
     except Exception as e:
         print(f"Error in {bet_type} {sport}: {e}")
     return locators
@@ -24,7 +27,9 @@ def get_1n2_football(sport, page, bet_type):
 def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
-        buttons = page.locator("div[role='grid'] > div > div").first.locator("span")
+        buttons = page.locator(
+            "//div[@role='grid']/div/div[1][//span[1]/div[normalize-space(text())='Résultat']]//span"
+        )
         for i in range(1, 3):
             locators.append(buttons.nth(i))
     except Exception as e:
