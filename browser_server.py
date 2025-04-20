@@ -35,6 +35,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.managers = {}
         # self.threshold = 0.03
         self.balances = {}
+        self.check_match = {}
         self.executed_opportunities = 0
         self.max_executed = 1
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety

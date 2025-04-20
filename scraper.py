@@ -46,8 +46,8 @@ class Scraper:
 
     def __init__(self):
 
-        self.plateforms = ["wm"]
-        # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
+        # self.plateforms = ["ub"]
+        self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
                 "ligue-1-mcdonalds": {
@@ -116,11 +116,11 @@ class Scraper:
             # ["football", "premier-league"],
             # ["football", "d1-paraguay"],
             # ["tennis", "monte-carlo"],
-            # ["football", "ligue-1-mcdonalds"],
-            ["football", "d1-paraguay"],
+            ["football", "ligue-1-mcdonalds"],
+            # ["football", "d1-paraguay"],
         ]
 
-        self.matches = ["libertad_guarani"]
+        self.matches = ["lille_auxerre"]
 
     async def get_bets(self):
         options = [

@@ -1,6 +1,7 @@
 from fuzzywuzzy import fuzz
 import random
 import asyncio
+import os
 
 
 def get_similar_key(target, data_dict, threshold=60):
@@ -43,7 +44,7 @@ def compute_arbitrage_stakes(odds, total_stake_euro=30.0):
         round(stake * odd - total_stake_euro, 2) for stake, odd in zip(stakes, odds)
     ]
 
-    return stakes, profits
+    return [s if s != 0 else 0.5 for s in stakes], profits
 
 
 async def type_like_human(page, text: str, min_delay=0.05, max_delay=0.2):

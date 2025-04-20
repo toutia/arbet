@@ -37,6 +37,7 @@ class OddsStore:
                 not current
                 or odd > current.odd
                 or (odd < current.odd and current.platform == platform)
+                or odd == 1
             ):
                 self.data[opponents][bet_name].outcomes[odd_identifier] = Outcome(
                     odd, platform

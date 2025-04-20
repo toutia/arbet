@@ -116,7 +116,7 @@ class BcManager(Manager):
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
-
+        found = 0
         for e in match_locators:
 
             # day_str, time_str = await self.get_day_time(e)
@@ -131,7 +131,7 @@ class BcManager(Manager):
                 opponents = self.get_opponents(new_page)
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                if (matched_opponents in matches) or (len(matches) == 0):
+                if matched_opponents in matches:
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -163,6 +163,9 @@ class BcManager(Manager):
                             print(
                                 f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
                             )
+                    found += 1
+                    if found == len(matches):
+                        break
                 else:
                     await new_page.close()
         await page.close()

@@ -6,6 +6,8 @@ from locators.all import get_platform_bet_locators
 import json
 
 from utils import type_like_human
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
+import redis.asyncio as redis
 
 
 def nested_dict():
@@ -24,30 +26,90 @@ class Manager:
         self.locators = nested_dict()
         self.browser_manager = browser_manager
         self.pages = {}
+        self.redis = redis.Redis(host="localhost", port=6379, decode_responses=True)
+        self.pubsub = self.redis.pubsub()
+        # TODO  per match is better
+        self.available = True
         with open("config.json") as f:
             self.credentials = json.load(f)
+
+    async def get_messages(self):
+        messages = []
+        while True:
+            # Poll for messages and collect all available ones
+            message = await self.pubsub.get_message(ignore_subscribe_messages=True)
+            if message is None:
+                break  # No more messages, stop polling
+            if message["type"] == "message":
+                messages.append(message["data"])  # Store the message data
+        return messages
+
+    def should_trigger(self, current_state: bool) -> bool:
+        # Trigger only when going from True -> False
+        if self.available is True and current_state is False:
+            self.available = False
+            return True
+
+        # If recovered, allow future triggers again
+        if current_state is True:
+            self.available = True
+
+        return False
 
     async def monitor_element_changes(
         self, matched_opponents, bet_name, odd_identifier, locator
     ):
 
+        await self.pubsub.subscribe("check_match")
+
         previous_text = await locator.text_content()
         check_interval = 0.5
-
+        available = True
         while True:
-            if not await self.check_availability(
-                locator, matched_opponents, bet_name, odd_identifier, name="odd button"
-            ):
-                continue
+            # read environment variable to decide whether to update after other platfoms are disbled
 
             try:
+                data = None
+                async with self.browser_manager.lock:
+                    message = await self.pubsub.get_message(
+                        ignore_subscribe_messages=True
+                    )  # Get all messages available
+                    #                 # {
+                    #     'type': 'message',
+                    #     'pattern': None,
+                    #     'channel': b'check_match',   # <--- This tells you the source
+                    #     'data': b'some message data'
+                    # }
+
+                    if message:
+                        data = message["data"]
+                        if data == matched_opponents:
+                            print(
+                                f"Received message to check_match  : {matched_opponents}"
+                            )
+                available = await self.check_availability(
+                    locator,
+                    matched_opponents,
+                    bet_name,
+                    odd_identifier,
+                    name="odd button",
+                )
+                if self.should_trigger(available):
+
+                    await self.redis.publish("check_match", matched_opponents)
+
+                    print(
+                        f"Set {matched_opponents} to be rechecked (odds to be updated ) by all monitors even if their values didn't change"
+                    )
+                    continue
+
                 current_text = await locator.text_content()
             except Exception as e:
                 print(f"{self.plateform }  unable to get odd value: {e}")
             # print(
             #     f"[{time.strftime('%H:%M:%S')}] Checking  {bet_identifier}: {odd_identifier} in {self.plateform}"
             # )
-            if current_text != previous_text:
+            if current_text != previous_text or (data and data == matched_opponents):
                 now = datetime.now()
                 timestamp = now.strftime("%H:%M:%S.") + f"{now.microsecond // 1000:03d}"
                 log_line = (
@@ -132,44 +194,52 @@ class Manager:
     async def check_availability(
         self, locator, matched_opponents, bet_name, odd_identifier, name="odd button"
     ):
-        if await locator.count() == 0:
-            print(
-                f"platform {self.plateform} : {name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  "
-            )
-            await self.odds_store.update(
-                matched_opponents,
-                bet_name,
-                int(odd_identifier),
-                1,
-                self.plateform,
-            )
-            return False
-        if not (await locator.is_enabled() and await locator.is_visible()):
-            print(
-                f"platform {self.plateform} : {name}  is not enabled or not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
-            )
-            await self.odds_store.update(
-                matched_opponents,
-                bet_name,
-                int(odd_identifier),
-                1,
-                self.plateform,
-            )
-            return False
 
-        classes = await locator.get_attribute("class")
+        try:
+            if await locator.count() == 0:
+                print(
+                    f"platform {self.plateform} : {name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  "
+                )
+                await self.odds_store.update(
+                    matched_opponents,
+                    bet_name,
+                    int(odd_identifier),
+                    1,
+                    self.plateform,
+                )
+                return False
+            if not (await locator.is_enabled() and await locator.is_visible()):
+                print(
+                    f"platform {self.plateform} : {name}  is not enabled or not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
+                )
+                await self.odds_store.update(
+                    matched_opponents,
+                    bet_name,
+                    int(odd_identifier),
+                    1,
+                    self.plateform,
+                )
+                return False
 
-        if classes and "disabled" in classes:
-            print(
-                f"platform {self.plateform} : {name}  is disabled by class  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
-            )
-            await self.odds_store.update(
-                matched_opponents,
-                bet_name,
-                int(odd_identifier),
-                1,
-                self.plateform,
-            )
+            classes = await locator.get_attribute("class")
+
+            if classes and "disabled" in classes:
+                print(
+                    f"platform {self.plateform} : {name}  is disabled by class  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
+                )
+                await self.odds_store.update(
+                    matched_opponents,
+                    bet_name,
+                    int(odd_identifier),
+                    1,
+                    self.plateform,
+                )
+                return False
+            return True
+
+        except PlaywrightTimeoutError as e:
+            print(f"[Timeout] Locator timeout: {e}")
             return False
-
-        return True
+        except Exception as e:
+            print(f"Unexpected error in locator count: {e}")
+            return False

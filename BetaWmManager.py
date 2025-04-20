@@ -171,6 +171,7 @@ class WmManager(Manager):
             await self.accept_cookies(page)
 
         match_locators = await self.get_match_locators(page)
+        found = 0
 
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
@@ -191,7 +192,7 @@ class WmManager(Manager):
                 await self.close_pop_up(new_page)
                 opponents = await self.get_opponents(new_page)
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                if (matched_opponents in matches) or (len(matches) == 0):
+                if matched_opponents in matches:
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -223,6 +224,9 @@ class WmManager(Manager):
                             print(
                                 f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
                             )
+                    found += 1
+                    if found == len(matches):
+                        break
                 else:
                     await new_page.close()
         await page.close()
