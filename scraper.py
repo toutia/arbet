@@ -46,8 +46,8 @@ class Scraper:
 
     def __init__(self):
 
-        # self.plateforms = ["ps", "bw"]
-        self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
+        self.plateforms = ["ps", "bc", "ub"]
+        # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
                 "ligue-1-mcdonalds": {

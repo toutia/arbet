@@ -39,6 +39,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.check_match = {}
         self.executed_opportunities = 0
         self.max_executed = 1
+        self.check_interval = defaultdict(float)
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
 
     async def StartBrowser(self, request, context):
@@ -78,6 +79,9 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 manager = self.get_plateform_manager(plateform, context)
                 self.managers[plateform] = manager
             manager = self.managers[plateform]
+
+            for match in matches:
+                self.check_interval[match] = 0.4
 
             await manager.get_bets(link, matches, sport)  # Ensure get_bets() is async
             self.odds_store.visualize()

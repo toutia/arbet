@@ -71,12 +71,12 @@ class Manager:
         previous_text = await locator.text_content()
         # the odd value should be rechecked evry check_interval (can be changed dynamically to be more reactive to arbitrage opportunities)
         # static for the moment
-        check_interval = 0.1
 
         # when a major event happens exemple a goal , red card .. platfoms have a tendency to make odds unavailable
         # initialy available
         available = True
         while True:
+            check_interval = self.browser_manager.check_interval[matched_opponents]
 
             await asyncio.sleep(check_interval)
             try:
@@ -89,8 +89,17 @@ class Manager:
                     name="odd button",
                 )
                 if not available:
+                    if check_interval != 0.1:
+                        self.browser_manager.check_interval[matched_opponents] = 0.1
+                        self.log(
+                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}]Changed check interval from 0.4 to 0.1"
+                        )
                     continue
-
+                if check_interval != 0.4:
+                    self.browser_manager.check_interval[matched_opponents] = 0.4
+                    self.log(
+                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.1 to 0.4"
+                    )
                 current_text = await locator.text_content()
                 if current_text != previous_text:
                     self.log(
@@ -104,6 +113,12 @@ class Manager:
                     self.plateform,
                 )
                 if arbitrage:
+                    if check_interval != 0.1:
+                        self.browser_manager.check_interval[matched_opponents] = 0.1
+                        self.log(
+                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.4 to 0.1"
+                        )
+
                     await self.browser_manager.SubmitOpportunity(
                         matched_opponents, bet_name
                     )
