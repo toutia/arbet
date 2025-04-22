@@ -1,5 +1,6 @@
 import asyncio
 import json
+import time
 import grpc
 from collections import defaultdict
 from concurrent import futures
@@ -108,7 +109,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             )
 
     async def SubmitOpportunity(self, opponents, bet_name):
-        print("opportunity being processed ")
+        print("Opportunity being processed ")
 
         # opponents = request.opponents
         # bet_name = request.bet_name
@@ -119,7 +120,9 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         odds = []
         platforms = set()
         ok = True
+
         for outcome_name, outcome in data.outcomes.items():
+
             odd = outcome.odd
             odds.append(odd)
             platform = outcome.platform
@@ -140,10 +143,10 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             for odd_identifier, outcome in sorted_outcomes:
                 odd = outcome.odd
                 platform = outcome.platform
-                status, msg = await self.managers[platform].place_bet(
-                    opponents, bet_name, odd_identifier, stakes[odd_identifier]
-                )
-                print(status, msg)
+                # status, msg = await self.managers[platform].place_bet(
+                #     opponents, bet_name, odd_identifier, stakes[odd_identifier]
+                # )
+                # print(status, msg)
             self.executed_opportunities += 1
         else:
             message = f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.max_executed}  | plateforms {platforms}! 🚀"
