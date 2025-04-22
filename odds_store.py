@@ -29,8 +29,8 @@ class OddsStore:
 
         if opponents not in self.data:
             self.data[opponents][bet_name] = MatchOdds()
-
-        current = self.data[opponents][bet_name].outcomes.get(odd_identifier, None)
+        bet = self.data[opponents][bet_name]
+        current = bet.outcomes.get(odd_identifier, None)
 
         async with self.lock:
             if (
@@ -41,10 +41,14 @@ class OddsStore:
                 )  # sending 1 belongs here
                 # or odd == 1
             ):
-                bet = self.data[opponents][bet_name]
+
                 bet.outcomes[odd_identifier] = Outcome(odd, platform)
                 bet.last_updated = time.time()
-                now = datetime.now().strftime("%H:%M:%S.%f")[:-3]
+
+            inv_sum = 0
+            for outcome_name, outcome in bet.outcomes.items():
+                inv_sum += 1 / outcome.odd
+            if inv_sum < 1:
                 print(f"🎯 Opponents: {opponents}")
                 print(f"🎯 bet Name: {bet_name}")
 
@@ -52,16 +56,13 @@ class OddsStore:
                     f"  ⏱ Last Updated: {time.strftime('%H:%M:%S.%f', time.localtime(bet.last_updated))[:-3]}"
                 )
                 print("  🧾 Outcomes:")
-                inv_sum = 0
                 for outcome_name, outcome in bet.outcomes.items():
-                    inv_sum += 1 / outcome.odd
                     print(
                         f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
                     )
+                return True
 
-                return inv_sum < 1  # Arbitrage exists if this is true
-
-        return False
+            return False
 
     def visualize(self):
         print("\n🧠 Current Odds Store:\n" + "=" * 40)

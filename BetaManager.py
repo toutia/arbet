@@ -76,9 +76,10 @@ class Manager:
         # initialy available
         available = True
         while True:
-            check_interval = self.browser_manager.check_interval[matched_opponents]
+            check_interval, platform = self.browser_manager.check_interval[
+                matched_opponents
+            ]
 
-            await asyncio.sleep(check_interval)
             try:
                 # is my value available ?
                 available = await self.check_availability(
@@ -90,16 +91,15 @@ class Manager:
                 )
                 if not available:
                     if check_interval != 0.1:
-                        self.browser_manager.check_interval[matched_opponents] = 0.1
+                        self.browser_manager.check_interval[matched_opponents] = [
+                            0.1,
+                            self.plateform,
+                        ]
                         self.log(
                             f" [{matched_opponents}] [{bet_name}] [{odd_identifier}]Changed check interval from 0.4 to 0.1"
                         )
                     continue
-                if check_interval != 0.4:
-                    self.browser_manager.check_interval[matched_opponents] = 0.4
-                    self.log(
-                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.1 to 0.4"
-                    )
+
                 current_text = await locator.text_content()
                 if current_text != previous_text:
                     self.log(
@@ -114,7 +114,10 @@ class Manager:
                 )
                 if arbitrage:
                     if check_interval != 0.1:
-                        self.browser_manager.check_interval[matched_opponents] = 0.1
+                        self.browser_manager.check_interval[matched_opponents] = [
+                            0.1,
+                            self.plateform,
+                        ]
                         self.log(
                             f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.4 to 0.1"
                         )
@@ -122,12 +125,26 @@ class Manager:
                     await self.browser_manager.SubmitOpportunity(
                         matched_opponents, bet_name
                     )
+                elif check_interval != 0.4 and platform == self.plateform:
+                    self.browser_manager.check_interval[matched_opponents] = [
+                        0.4,
+                        self.plateform,
+                    ]
+                    self.log(
+                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.1 to 0.4"
+                    )
 
                 previous_text = current_text
             except Exception as e:
                 self.log(
                     f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {e}"
                 )
+            if check_interval == 0.1:
+                self.log(
+                    "f[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in 0.1 seconds "
+                )
+
+            await asyncio.sleep(check_interval)
 
     def fire_and_log(self, coro):
         async def wrapper():
