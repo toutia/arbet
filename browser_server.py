@@ -35,7 +35,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         }
         self.managers = {}
         # self.threshold = 0.03
-        self.balances = {}
+        self.balances = defaultdict(float)
         self.check_match = {}
         self.executed_opportunities = 0
         self.max_executed = 1
@@ -114,6 +114,8 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
 
     async def SubmitOpportunity(self, opponents, bet_name):
         print("Opportunity being processed ")
+
+        print(self.balances)
 
         # opponents = request.opponents
         # bet_name = request.bet_name

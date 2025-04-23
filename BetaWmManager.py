@@ -129,7 +129,7 @@ class WmManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self):
+    async def connect(self, page):
         # Load cookies from EditThisCookie
         with open("cookies/wm_cookies.json", "r") as f:
             raw_cookies = json.load(f)
@@ -154,14 +154,28 @@ class WmManager(Manager):
         self.accepted_cookies == True
         self.is_connected = True
 
+    async def get_balance(self, page):
+        if not self.is_connected:
+            return 0
+        balance = page.locator("div#money-block  div.value").first
+        try:
+            amount = await balance.inner_text()
+            amount = float(amount.split()[0].replace(",", "."))
+            return amount
+        except Exception as e:
+            self.log(f"Unable to get balance amount : {e}")
+
+        return 0
+
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
 
         if not self.is_connected:
-            await self.connect()
+            await self.connect(page)
 
         await page.goto(link)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
 
         await self.close_pop_up(page)
         if not self.accept_cookies:

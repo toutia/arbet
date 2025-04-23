@@ -101,13 +101,29 @@ class NbManager(Manager):
 
         self.is_connected = True
 
+    async def get_balance(self, page):
+        iframe = page.frame(name="pam_account")  #
+        if not self.is_connected:
+            return 0
+        balance = iframe.locator("span#nb-user-balance").first
+        try:
+            amount = await balance.inner_text()
+            amount = float(amount.split()[0].replace(",", "."))
+            self.log(f"Got  balance amount :{amount}")
+            return amount
+        except Exception as e:
+            self.log(f"Unable to get balance amount : {e}")
+        return 0
+
     async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
         await page.goto(link)
         await self.accept_cookies(page)
         if not self.is_connected:
             await self.connect(page)
+
         await page.goto(link)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
         print(

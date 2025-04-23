@@ -141,7 +141,7 @@ class Manager:
                 )
             if check_interval == 0.1:
                 self.log(
-                    "f[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in 0.1 seconds "
+                    f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in 0.1 seconds "
                 )
 
             await asyncio.sleep(check_interval)

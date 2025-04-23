@@ -110,6 +110,7 @@ class PsManager(Manager):
         match_locators = await self.get_match_locators(page)
         if not self.is_connected:
             await self.connect(page)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
@@ -210,6 +211,20 @@ class PsManager(Manager):
 
         else:
             return False, f"{self.plateform}: Not available"
+
+    async def get_balance(self, page):
+        if not self.is_connected:
+            return 0
+        balance = page.locator("span.psel-account__value").first
+        try:
+            amount = await balance.inner_text()
+            amount = float(amount[:-1].replace(",", "."))
+            self.log(f"Got  balance amount :{amount}")
+            return amount
+        except Exception as e:
+            self.log(f"Unable to get balance amount :{e}")
+
+        return 0
 
     async def place_combined(self):
         # already filled odds store with the matches for one platform

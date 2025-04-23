@@ -46,7 +46,7 @@ class Scraper:
 
     def __init__(self):
 
-        self.plateforms = ["ps", "bc", "ub"]
+        self.plateforms = ["nb"]
         # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
@@ -81,7 +81,7 @@ class Scraper:
                     "bc": "https://www.betclic.fr/football-sfootball/angl-premier-league-c3",
                     "ub": "https://www.unibet.fr/sport/football/angleterre/premier-league",
                     "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/angleterre-14/premier-league-102841",
-                    "pi": "https://www.pinnacle.com/fr/soccer/england-premier-league/matchups/#all",
+                    "nb": "https://www.netbet.fr/football/angleterre/premier-league",
                 },
                 "champions-league": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/coupes-d-europe/championsleague",
@@ -121,11 +121,7 @@ class Scraper:
         ]
 
         self.matches = [
-            "nantes_paris-sg",
             "paris-sg_nice",
-            "strasbourg_st-etienne",
-            "le-havre_monaco",
-            "lyon_rennes",
         ]
 
     async def get_bets(self):
