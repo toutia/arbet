@@ -24,7 +24,7 @@ class BcManager(Manager):
 
     async def accept_cookies(self, page):
         if self.accepted_cookies == False:
-            await page.get_by_text("Continuer sans accepter").click()
+            await page.get_by_text("Continuer sans accepter").click(timeout=3000)
             self.accepted_cookies = True
 
     def get_opponents(self, page):
@@ -95,21 +95,15 @@ class BcManager(Manager):
         if not self.is_connected:
             await self.connect()
         await page.goto(link)
-        await self.accept_cookies(page)
+        # await self.accept_cookies(page)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
-        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
         found = 0
         for e in match_locators:
-
-            # day_str, time_str = await self.get_day_time(e)
-
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
             async with self.context.expect_page() as new_page_info:
                 await e.click(modifiers=["Control"])
                 new_page = await new_page_info.value
@@ -164,15 +158,15 @@ class BcManager(Manager):
         odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
         # in order for trash to appear
 
-        text = await main_div.locator(
-            "div.progressiveBettingSlip_headerTitle"
-        ).inner_text()
-        selections_number = int(text.split()[0])
-        if selections_number > 0:
-            more = main_div.locator("span.icon_more").nth(0)
-            await more.click()
-            trash = main_div.locator("span.icon_trash").nth(0)
-            await trash.click()
+        # text = await main_div.locator(
+        #     "div.progressiveBettingSlip_headerTitle"
+        # ).inner_text()
+        # selections_number = int(text.split()[0])
+        # if selections_number > 0:
+        #     more = main_div.locator("span.icon_more").nth(0)
+        #     await more.click()
+        #     trash = main_div.locator("span.icon_trash").nth(0)
+        #     await trash.click()
 
         await odd_locator.click()
         # fill stake
@@ -192,10 +186,8 @@ class BcManager(Manager):
             for outcome_name, outcome in data.outcomes.items():
                 inv_sum += 1 / outcome.odd
             if inv_sum < 1:
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click()
 
-                await bet_button.click()
+                # await bet_button.click()
 
                 return (
                     True,
@@ -208,4 +200,4 @@ class BcManager(Manager):
                 )
 
         else:
-            return False, f"{self.plateform}: Not available"
+            return False, f"{self.plateform}: Bet button Not available"

@@ -32,6 +32,7 @@ maintain a redis with releveant bets  = threads update the redis store
 
 def get_value_from_path(data, path):
     """Retrieve the value from the nested dictionary at the specified path."""
+    # do not include matches at the end
     for key in path:
         data = data.get(key, {})
     return data
@@ -100,6 +101,14 @@ class Scraper:
                     "ub": "https://www.unibet.fr/sport/football/paraguay/primera-division",
                     "nb": "https://www.netbet.fr/football/paraguay/primera-division",
                 },
+                "laliga": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/espagne/laliga",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/32/36",
+                    "bc": "https://www.betclic.fr/football-sfootball/espagne-laliga-c7",
+                    "ub": "https://www.unibet.fr/sport/football/espagne/laliga",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/espagne-28/laliga-102829",
+                    "nb": "https://www.netbet.fr/football/espagne/laliga",
+                },
             },
             "tennis": {
                 "monte-carlo": {
@@ -112,17 +121,10 @@ class Scraper:
                 }
             },
         }
-        self.leagues = [
-            # ["football", "premier-league"],
-            # ["football", "d1-paraguay"],
-            # ["tennis", "monte-carlo"],
-            # ["football", "ligue-2-bkt"],
-            ["football", "ligue-1-mcdonalds"],
-        ]
-
-        self.matches = [
-            "paris-sg_nice",
-        ]
+        self.leagues = {
+            # ("football", "ligue-1-mcdonalds"): ["paris-sg_nice"],
+            ("football", "laliga"): ["getafe_real-madrid"],
+        }
 
     async def get_bets(self):
         options = [
@@ -136,18 +138,20 @@ class Scraper:
             # Start the browser
             response = stub.StartBrowser(browser_service_pb2.Empty())
             print(f"Start Browser: {response.message}")
-            filtered_leagues = filter_paths(self.paths, self.leagues)
+            filtered_leagues = filter_paths(self.paths, list(self.leagues.keys()))
+
             for path, v in filtered_leagues.items():
                 sport = path[0]
+                matches = self.leagues[path]
                 for plateform, link in v.items():
                     if plateform in self.plateforms:
-                        print(plateform, link)
+                        print(plateform, link, matches)
                         # here send the matches filter self.matches
 
                         command = browser_service_pb2.Command(
                             plateform=plateform,
                             link=link,
-                            matches=self.matches,
+                            matches=matches,
                             sport=sport,
                         )
                         try:

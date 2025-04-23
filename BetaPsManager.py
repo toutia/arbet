@@ -79,20 +79,14 @@ class PsManager(Manager):
         print("going to link")
         await page.goto(link)
         # await self.accept_cookies(page)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
-        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
         found = 0
         for e in match_locators:
-
-            # day_str, time_str = await self.get_day_time(e)
-
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
             async with self.context.expect_page() as new_page_info:
                 await e.click(modifiers=["Control"])
                 new_page = await new_page_info.value
@@ -141,8 +135,8 @@ class PsManager(Manager):
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
         # clean
         page = self.pages[matched_opponents]
-        delete_all = page.locator("span.icon-psel-bin").nth(0)
-        await delete_all.click()
+        # delete_all = page.locator("span.icon-psel-bin").nth(0)
+        # await delete_all.click(timeout=200)
         # click on odd
         await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
@@ -165,10 +159,8 @@ class PsManager(Manager):
             for outcome_name, outcome in data.outcomes.items():
                 inv_sum += 1 / outcome.odd
             if inv_sum < 1:
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click()
 
-                await bet_button.click()
+                # await bet_button.click()
                 # await page.get_by_role("button", "FERMER").click()
                 return (
                     True,
@@ -181,7 +173,7 @@ class PsManager(Manager):
                 )
 
         else:
-            return False, f"{self.plateform}: Not available"
+            return False, f"{self.plateform}: Bet button  Not available"
 
     async def get_balance(self, page):
         if not self.is_connected:

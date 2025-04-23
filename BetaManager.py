@@ -80,7 +80,8 @@ class Manager:
         previous_text = await locator.text_content()
         # the odd value should be rechecked evry check_interval (can be changed dynamically to be more reactive to arbitrage opportunities)
         # static for the moment
-
+        pick_interval = 0.4
+        normal_interval = 2
         # when a major event happens exemple a goal , red card .. platfoms have a tendency to make odds unavailable
         # initialy available
         available = True
@@ -99,13 +100,13 @@ class Manager:
                     name="odd button",
                 )
                 if not available:
-                    if check_interval != 0.1:
+                    if check_interval != pick_interval:
                         self.browser_manager.check_interval[matched_opponents] = [
-                            0.1,
+                            pick_interval,
                             self.plateform,
                         ]
                         self.log(
-                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}]Changed check interval from 0.4 to 0.1"
+                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}]Changed check interval from normal_interval to pick_interval"
                         )
                     continue
 
@@ -122,25 +123,25 @@ class Manager:
                     self.plateform,
                 )
                 if arbitrage:
-                    if check_interval != 0.1:
+                    if check_interval != pick_interval:
                         self.browser_manager.check_interval[matched_opponents] = [
-                            0.1,
+                            pick_interval,
                             self.plateform,
                         ]
                         self.log(
-                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.4 to 0.1"
+                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval"
                         )
-
-                    await self.browser_manager.SubmitOpportunity(
-                        matched_opponents, bet_name
-                    )
-                elif check_interval != 0.4 and platform == self.plateform:
+                    if not self.browser_manager.processing:
+                        await self.browser_manager.SubmitOpportunity(
+                            matched_opponents, bet_name
+                        )
+                elif check_interval != normal_interval and platform == self.plateform:
                     self.browser_manager.check_interval[matched_opponents] = [
-                        0.4,
+                        normal_interval,
                         self.plateform,
                     ]
                     self.log(
-                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from 0.1 to 0.4"
+                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval"
                     )
 
                 previous_text = current_text
@@ -148,9 +149,9 @@ class Manager:
                 self.log(
                     f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {e}"
                 )
-            if check_interval == 0.1:
+            if check_interval == pick_interval:
                 self.log(
-                    f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in 0.1 seconds "
+                    f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in pick_interval seconds "
                 )
 
             await asyncio.sleep(check_interval)

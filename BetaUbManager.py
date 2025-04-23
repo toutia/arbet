@@ -92,21 +92,15 @@ class UbManager(Manager):
         if not self.is_connected:
             await self.connect()
         await page.goto(link)
-        await self.accept_cookies(page)
+        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
-        self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
         found = 0
         for e in match_locators:
 
-            # day_str, time_str = await self.get_day_time(e)
-
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
             async with page.expect_navigation():
                 old_url = page.url
                 await e.click()
@@ -169,12 +163,12 @@ class UbManager(Manager):
         odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
         # in order for trash to appear
 
-        text = await main_div.inner_text()
+        # text = await main_div.inner_text()
 
-        if "commence" not in text:
+        # if "commence" not in text:
 
-            trash = main_div.locator("button.btn--trash")
-            await trash.click()
+        #     trash = main_div.locator("button.btn--trash")
+        #     await trash.click()
 
         await odd_locator.click()
         # fill stake
@@ -199,10 +193,8 @@ class UbManager(Manager):
             for outcome_name, outcome in data.outcomes.items():
                 inv_sum += 1 / outcome.odd
             if inv_sum < 1:
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click()
 
-                await bet_button.click()
+                # await bet_button.click()
 
                 return (
                     True,
@@ -215,4 +207,4 @@ class UbManager(Manager):
                 )
 
         else:
-            return False, f"{self.plateform}: Not available"
+            return False, f"{self.plateform}: Bet button Not available"

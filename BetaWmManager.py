@@ -152,13 +152,6 @@ class WmManager(Manager):
         await page.goto(link)
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
 
-        await self.close_pop_up(page)
-        if not self.accept_cookies:
-            await self.accept_cookies(page)
-        await self.close_pop_up(page)
-        if not self.accept_cookies:
-            await self.accept_cookies(page)
-
         match_locators = await self.get_match_locators(page)
         found = 0
 
@@ -166,13 +159,7 @@ class WmManager(Manager):
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
         )
         for e in match_locators:
-            # day_str, time_str = await self.get_day_time(e)
-            # print(
-            #     f"[{time.strftime('%H:%M:%S')}] Got  { day_str } {time_str}  in {self.plateform}"
-            # )
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
+
             async with self.context.expect_page() as new_page_info:
 
                 await e.click(modifiers=["Control"])
@@ -220,12 +207,13 @@ class WmManager(Manager):
                     await new_page.close()
         await page.close()
 
+    @profile
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
         # clean
         page = self.pages[matched_opponents]
         main_div = page.locator("div[data-testid='sticky']")
-        delete_button = main_div.locator("svg").nth(0)
-        await delete_button.click()
+        # delete_button = main_div.locator("svg").nth(0)
+        # await delete_button.click(timeout=200)
         # click on odd
         await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
@@ -246,9 +234,9 @@ class WmManager(Manager):
             for outcome_name, outcome in data.outcomes.items():
                 inv_sum += 1 / outcome.odd
             if inv_sum < 1:
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click()
-                await bet_button.click()
+                # if "Accepter les changements" in await bet_button.inner_text():
+                #     await bet_button.click()
+                # await bet_button.click()
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",
@@ -260,4 +248,7 @@ class WmManager(Manager):
                 )
 
         else:
-            return False, f"{self.plateform}: Not available"
+            return (
+                False,
+                f"{self.plateform}: Bet button  Not available",
+            )

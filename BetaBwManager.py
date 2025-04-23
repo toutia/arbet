@@ -113,12 +113,6 @@ class BwManager(Manager):
         )
         found = 0
         for e in match_locators:
-
-            # day_str, time_str = await self.get_day_time(e)
-
-            # if self.is_less_than(
-            #     48, day_str=day_str.strip(), time_str=time_str.strip()
-            # ):
             async with page.expect_navigation():
                 old_url = page.url
                 await e.click()
@@ -185,14 +179,14 @@ class BwManager(Manager):
         odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
         # in order for trash to appear
 
-        text = await main_div.inner_text()
+        # text = await main_div.inner_text()
 
-        if "Aucun" not in text:
+        # if "Aucun" not in text:
 
-            trash = main_div.locator("span.betslip-picks-toolbar__remove-all")
-            await trash.click()
-            # confirm
-            await trash.click()
+        #     trash = main_div.locator("span.betslip-picks-toolbar__remove-all")
+        #     await trash.click()
+        #     # confirm
+        #     await trash.click()
 
         await odd_locator.click()
         # fill stake
@@ -215,10 +209,8 @@ class BwManager(Manager):
             for outcome_name, outcome in data.outcomes.items():
                 inv_sum += 1 / outcome.odd
             if inv_sum < 1:
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click()
 
-                await bet_button.click()
+                # await bet_button.click()
 
                 return (
                     True,
@@ -231,4 +223,4 @@ class BwManager(Manager):
                 )
 
         else:
-            return False, f"{self.plateform}: Not available"
+            return False, f"{self.plateform}:Bet button  Not available"
