@@ -33,6 +33,15 @@ class Manager:
         with open("config.json") as f:
             self.credentials = json.load(f)
 
+    async def connect(self):
+        # Load cookies from EditThisCookie
+        with open(f"cookies/{self.plateform}_cookies.json", "r") as f:
+            raw_cookies = json.load(f)
+            await self.context.add_cookies(raw_cookies)
+
+        self.accepted_cookies == True
+        self.is_connected = True
+
     def log(self, message):
         now = datetime.now().strftime("%H:%M:%S.%f")[:-3]  # Cut to milliseconds
         print(f"[{now}][{self.plateform}]{message}")

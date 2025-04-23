@@ -25,7 +25,7 @@ class PsManager(Manager):
 
     async def accept_cookies(self, page):
         if self.accepted_cookies == False:
-            await page.get_by_text("Continuer sans accepter").click()
+            await page.get_by_text("Continuer sans accepter").click(timeout=2000)
             self.accepted_cookies = True
 
     def get_opponents(self, page):
@@ -71,45 +71,16 @@ class PsManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-
-        connection_button = page.locator('button[pselautotestid="header_auth_btn"]')
-        await connection_button.click()
-        email = page.locator('input[name="email"]')
-        await email.click()
-        await email.type(self.credentials["email"], delay=100)
-        await page.keyboard.press("Tab")
-
-        await page.keyboard.press("Tab")
-
-        await page.keyboard.press("Tab")
-
-        await page.keyboard.type(self.credentials["password"], delay=200)
-        await page.keyboard.press("Tab")
-
-        await page.keyboard.press("Tab")
-        await page.keyboard.type("20051990", delay=100)
-        await page.keyboard.press("Tab")
-
-        await page.keyboard.press("Enter")
-        #  has_text=re.compile("parier", re.IGNORECASE)
-        await page.get_by_text("Non, merci").click()
-
-        try:
-
-            await page.get_by_role("button", name="Continuer").click(timeout=1000)
-        except Exception as e:
-            print(e)
-
-        self.is_connected = True
-
     async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
-        await page.goto(link)
-        await self.accept_cookies(page)
-        match_locators = await self.get_match_locators(page)
         if not self.is_connected:
-            await self.connect(page)
+            print("importing  cookies ")
+            await self.connect()
+        print("going to link")
+        await page.goto(link)
+        # await self.accept_cookies(page)
+        match_locators = await self.get_match_locators(page)
+
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"

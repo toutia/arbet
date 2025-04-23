@@ -19,7 +19,7 @@ class NbManager(Manager):
 
     async def accept_cookies(self, page):
         if self.accepted_cookies == False:
-            await page.get_by_role("button", name="Accepter").click()
+            await page.get_by_role("button", name="Accepter").click(timeout=2000)
             self.accepted_cookies = True
 
     def get_opponents(self, page):
@@ -70,37 +70,6 @@ class NbManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-        # Locate the iframe element
-
-        iframe = page.frame(name="pam_account")  #
-
-        await asyncio.sleep(1)
-
-        email = iframe.locator("input#login")
-
-        await email.click()
-        await asyncio.sleep(1)
-        await email.fill(self.credentials["email"])
-        await asyncio.sleep(1)
-
-        password = iframe.locator("input#password-login")
-        await asyncio.sleep(1)
-
-        await password.click()
-        await asyncio.sleep(1)
-        await password.fill(self.credentials["password"])
-
-        # Locate the button inside the iframe's content
-        signin_button = iframe.locator("button#signin")
-
-        # Wait for the button to be visible and then click it
-        await signin_button.click()
-
-        await asyncio.sleep(3)
-
-        self.is_connected = True
-
     async def get_balance(self, page):
         iframe = page.frame(name="pam_account")  #
         if not self.is_connected:
@@ -117,12 +86,11 @@ class NbManager(Manager):
 
     async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
+        if not self.is_connected:
+            await self.connect()
         await page.goto(link)
         await self.accept_cookies(page)
-        if not self.is_connected:
-            await self.connect(page)
 
-        await page.goto(link)
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 

@@ -75,33 +75,6 @@ class UbManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-
-        connection_button = page.get_by_role("button", name="Se connecter")
-
-        await connection_button.click()
-
-        email = page.locator("div.login-textfield-wrapper__username input")
-
-        await email.click(force=True)
-        await asyncio.sleep(3)
-        await email.fill(self.credentials["email"])
-
-        password = page.locator("div.login-textfield-wrapper__password input")
-        await asyncio.sleep(1)
-        await password.fill(self.credentials["password"])
-
-        birth = page.locator("div.login-textfield-wrapper__birthday input")
-        await asyncio.sleep(1)
-        await birth.fill("20051990")
-
-        connection_button = page.get_by_role("button", name="Connexion")
-
-        await connection_button.click()
-        await asyncio.sleep(3)
-
-        self.is_connected = True
-
     async def get_balance(self, page):
         if not self.is_connected:
             return 0
@@ -116,11 +89,12 @@ class UbManager(Manager):
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
+        if not self.is_connected:
+            await self.connect()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        if not self.is_connected:
-            await self.connect(page)
+
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"

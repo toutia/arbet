@@ -77,34 +77,6 @@ class BcManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-
-        connection_button = page.locator('button[data-qa="commonSignInButton"]')
-        async with page.expect_navigation():
-            await connection_button.click()
-
-        box_header = page.locator("div.box_header")
-
-        await box_header.click(force=True)
-        await page.keyboard.press("Tab")
-
-        await type_like_human(page, self.credentials["email"])
-        await page.keyboard.press("Tab")
-
-        await type_like_human(page, self.credentials["password"])
-
-        connection_button = page.get_by_role("button", name="Connexion")
-
-        await connection_button.click()
-
-        await asyncio.sleep(2)
-        await type_like_human(page, "20/05/1990")
-
-        validation_button = page.get_by_role("button", name="Valider")
-        await validation_button.click()
-
-        self.is_connected = True
-
     async def get_balance(self, page):
         if not self.is_connected:
             return 0
@@ -120,11 +92,12 @@ class BcManager(Manager):
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
+        if not self.is_connected:
+            await self.connect()
         await page.goto(link)
         await self.accept_cookies(page)
         match_locators = await self.get_match_locators(page)
-        if not self.is_connected:
-            await self.connect(page)
+
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         print(
             f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"

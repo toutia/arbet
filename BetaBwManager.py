@@ -83,100 +83,6 @@ class BwManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-
-        # Load cookies from EditThisCookie
-        with open("cookies/bw_cookies.json", "r") as f:
-            raw_cookies = json.load(f)
-
-        # Convert to Playwright format
-        cookies = []
-        for c in raw_cookies:
-            cookies.append(
-                {
-                    "name": c["name"],
-                    "value": c["value"],
-                    "domain": c["domain"],
-                    "path": c.get("path", "/"),
-                    "httpOnly": c.get("httpOnly", False),
-                    "secure": c.get("secure", False),
-                    "expires": (
-                        int(c["expirationDate"]) if "expirationDate" in c else -1
-                    ),
-                }
-            )
-        await self.context.add_cookies(cookies)
-        self.accepted_cookies == True
-        self.is_connected = True
-
-        # connection_button = page.locator("span", has_text="Ouvrir une session")
-        # last_pos = await human_like_mouse_move(page, connection_button)
-        # print(last_pos)
-
-        # await page.mouse.click(last_pos[0], last_pos[1])
-
-        # email = page.locator("input#userId")
-        # last_pos = await human_like_mouse_move(page, email, start_pos=last_pos)
-        # await asyncio.sleep(random.uniform(0.1, 4.3))
-        # await page.mouse.click(last_pos[0], last_pos[1])
-        # await asyncio.sleep(random.uniform(0.1, 4.3))
-        # await type_like_human(page, self.credentials["email"])
-
-        # password = page.locator("div#password input")
-        # last_pos = await human_like_mouse_move(page, password, start_pos=last_pos)
-        # await page.mouse.click(last_pos[0], last_pos[1])
-
-        # await asyncio.sleep(random.uniform(0.1, 4.3))
-        # # await password.fill(self.credentials["password"])
-        # await type_like_human(page, self.credentials["password"])
-        # await asyncio.sleep(random.uniform(0.1, 4.3))
-        # connection_button = page.get_by_role("button", name="se connecter")
-
-        # await page.keyboard.press("Enter")
-
-        # await asyncio.sleep(random.uniform(0.1, 4.3))
-
-        # error_msg = page.locator("//vn-message-panel[@scope='login']")
-
-        # if error_msg:
-        #     last_pos = await human_like_mouse_move(page, error_msg, start_pos=last_pos)
-        #     await page.mouse.dblclick(last_pos[0], last_pos[1])
-        #     text = await error_msg.inner_text()
-        #     if "Veuillez réessayer." in text:
-        #         # ressayer
-        #         last_pos = await human_like_mouse_move(page, email, start_pos=last_pos)
-
-        #         await asyncio.sleep(random.uniform(0.1, 4.3))
-
-        #         await page.mouse.click(last_pos[0], last_pos[1])
-        #         await asyncio.sleep(random.uniform(0.1, 4.3))
-        #         await page.keyboard.press("Tab")
-        #         await asyncio.sleep(random.uniform(0.1, 4.3))
-        #         # await password.fill(self.credentials["password"])
-        #         await type_like_human(page, self.credentials["password"])
-        #         await asyncio.sleep(random.uniform(0.1, 4.3))
-        #         await page.keyboard.press("Enter")
-
-        # # if error_msg:
-        # #     text = await error_msg.inner_text()
-        # #     if "Veuillez réessayer." in text or "incorrect" in text:
-        # #         # ressayer
-        # #         await asyncio.sleep(2)
-        # #         await email.click()
-        # #         await email.press("Control+A")  # Select all
-        # #         await email.press("Backspace")  # Delete selected text
-        # #         await email.type(self.credentials["email"], delay=100)
-        # #         await page.keyboard.press("Tab")
-
-        # #         await asyncio.sleep(1)
-
-        # #         # await password.fill(self.credentials["password"])
-        # #         await password.fill(self.credentials["password"])
-        # #         await asyncio.sleep(1)
-        # #         await connection_button.click()
-
-        # self.is_connected = True
-
     async def get_balance(self, page):
         if not self.is_connected:
             return 0
@@ -194,7 +100,7 @@ class BwManager(Manager):
 
         page = await self.context.new_page()
         if not self.is_connected:
-            await self.connect(page)
+            await self.connect()
 
         await page.goto(link)
         # await self.accept_cookies(page)

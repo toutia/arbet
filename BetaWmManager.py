@@ -129,31 +129,6 @@ class WmManager(Manager):
 
         return day_str, time_str
 
-    async def connect(self, page):
-        # Load cookies from EditThisCookie
-        with open("cookies/wm_cookies.json", "r") as f:
-            raw_cookies = json.load(f)
-
-        # Convert to Playwright format
-        cookies = []
-        for c in raw_cookies:
-            cookies.append(
-                {
-                    "name": c["name"],
-                    "value": c["value"],
-                    "domain": c["domain"],
-                    "path": c.get("path", "/"),
-                    "httpOnly": c.get("httpOnly", False),
-                    "secure": c.get("secure", False),
-                    "expires": (
-                        int(c["expirationDate"]) if "expirationDate" in c else -1
-                    ),
-                }
-            )
-        await self.context.add_cookies(cookies)
-        self.accepted_cookies == True
-        self.is_connected = True
-
     async def get_balance(self, page):
         if not self.is_connected:
             return 0
@@ -172,7 +147,7 @@ class WmManager(Manager):
         page = await self.context.new_page()
 
         if not self.is_connected:
-            await self.connect(page)
+            await self.connect()
 
         await page.goto(link)
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)

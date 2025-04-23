@@ -5,7 +5,6 @@ import grpc
 from collections import defaultdict
 from concurrent import futures
 from playwright.async_api import async_playwright
-
 from BetaPsManager import PsManager
 from BetaWmManager import WmManager
 from BetaBcManager import BcManager
@@ -16,7 +15,15 @@ from BetaNbManager import NbManager
 from odds_store import OddsStore
 import browser_service_pb2
 import browser_service_pb2_grpc
-from utils import compute_arbitrage_stakes
+from utils import (
+    bc_connect,
+    bw_connect,
+    nb_connect,
+    ps_connect,
+    ub_connect,
+    wm_connect,
+    compute_arbitrage_stakes,
+)
 
 
 class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
@@ -41,6 +48,8 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.max_executed = 1
         self.check_interval = defaultdict(list)
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
+        with open("config.json") as f:
+            self.credentials = json.load(f)
 
     async def StartBrowser(self, request, context):
         async with self.lock:
@@ -49,6 +58,26 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 self.browser = await self.playwright.chromium.connect_over_cdp(
                     "http://127.0.0.1:9222/"
                 )
+                context = self.browser.contexts[0]
+
+                page = context.pages[-1]
+                await ps_connect(page, self.credentials)
+                await context.storage_state(path="state.json")
+
+                page = await context.new_page()
+                await wm_connect(page, self.credentials)
+
+                page = await context.new_page()
+                await bw_connect(page, self.credentials)
+
+                page = await context.new_page()
+                await bc_connect(page, self.credentials)
+
+                page = await context.new_page()
+                await ub_connect(page, self.credentials)
+
+                page = await context.new_page()
+                await nb_connect(page, self.credentials)
 
                 return browser_service_pb2.Response(
                     status="success", message="Browser started."
@@ -71,6 +100,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             if plateform not in self.contexts:
                 context = await self.browser.new_context(
                     no_viewport=True,
+                    storage_state="state.json" if plateform == "ps" else None,
                 )
                 self.contexts[plateform] = context
 
