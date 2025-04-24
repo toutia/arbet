@@ -49,6 +49,8 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.check_interval = defaultdict(list)
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
         self.processing = False
+        self.pick_interval = 0.3
+        self.normal_interval = 1
         with open("config.json") as f:
             self.credentials = json.load(f)
 
@@ -112,7 +114,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             manager = self.managers[plateform]
 
             for match in matches:
-                self.check_interval[match] = [2, ""]
+                self.check_interval[match] = [self.normal_interval, ""]
 
             await manager.get_bets(link, matches, sport)  # Ensure get_bets() is async
             self.odds_store.visualize()
@@ -169,7 +171,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             platforms.add(platform)
             inv_sum += 1 / outcome.odd
         if inv_sum < 1 and ok and self.executed_opportunities < self.max_executed:
-            message = f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀"
+            print(f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀")
             stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=10)
             print("Odds :", odds)
             print("Stakes (euros):", stakes)
@@ -179,22 +181,37 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             sorted_outcomes = sorted(
                 data.outcomes.items(), key=lambda item: item[1].odd
             )
-            statuses = []
+            # Create all tasks
+            tasks = []
             for odd_identifier, outcome in sorted_outcomes:
-                odd = outcome.odd
                 platform = outcome.platform
-                # self.check_interval[opponents] = [2, platform]
-                status, msg = await self.managers[platform].place_bet(
-                    opponents, bet_name, odd_identifier, stakes[odd_identifier]
+                stake = stakes[odd_identifier]
+                task = self.managers[platform].place_bet(
+                    opponents, bet_name, odd_identifier, stake
                 )
-                print(status, msg)
-                statuses.append(status)
+                tasks.append(task)
+
+            # Run them all concurrently and wait for results
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+
+            # Process results
+            statuses = []
+            for result in results:
+                if isinstance(result, Exception):
+                    print("Error during bet:", result)
+                    statuses.append(False)
+                else:
+                    status, msg = result
+                    print(status, msg)
+                    statuses.append(status)
+
             if all(statuses):
                 self.executed_opportunities += 1
         else:
-            message = f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.max_executed}  | plateforms {platforms}! 🚀"
+            print(
+                f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.max_executed}  | plateforms {platforms}! 🚀"
+            )
 
-        print(message)
         self.processing = False
 
 

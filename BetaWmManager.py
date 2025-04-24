@@ -209,46 +209,66 @@ class WmManager(Manager):
 
     @profile
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
-        # clean
-        page = self.pages[matched_opponents]
-        main_div = page.locator("div[data-testid='sticky']")
-        # delete_button = main_div.locator("svg").nth(0)
-        # await delete_button.click(timeout=200)
-        # click on odd
-        await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
-        # fill stake
-        currency_input = main_div.locator("input").nth(0)
-        stake = str(stake).replace(".", ",")
-        await currency_input.type(stake, delay=100)
-        await page.keyboard.press("Tab")
+        try:
+            self.log(
+                f"Recieved bet execution order {matched_opponents}  {bet_name}  {odd_identifier}  {stake}"
+            )
+            # clean
+            page = self.pages[matched_opponents]
+            main_div = page.locator("div[data-testid='sticky']")
+            # delete_button = main_div.locator("svg").nth(0)
+            # await delete_button.click()
+            # click on odd
+            await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
-        bet_button = main_div.locator("button")
-        if await self.check_availability(
-            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
-        ):
+            # fill stake
+
+            currency_input = main_div.locator("input").nth(0)
+            stake = str(stake).replace(".", ",")
+            await currency_input.click()
+            await currency_input.press("Control+A")  # Select all
+            await currency_input.press("Backspace")  # Delete selected text
+            await currency_input.fill(stake)
+
+            bet_button = main_div.locator("button")
+
             # check that the opportunity still exists then click on the button TODO click two times ??
             data = self.odds_store.data[matched_opponents][bet_name]
             inv_sum = 0
-
+            odds = []
+            concerned = False
             for outcome_name, outcome in data.outcomes.items():
-                inv_sum += 1 / outcome.odd
-            if inv_sum < 1:
+                odd = outcome.odd
+                platform = outcome.platform
+                inv_sum += 1 / odd
+                odds.append(odd)
+                if platform == self.plateform and outcome_name == odd_identifier:
+                    concerned = True
+
+            if inv_sum < 1 and concerned:
+                self.log(
+                    f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
+                )
                 # if "Accepter les changements" in await bet_button.inner_text():
                 #     await bet_button.click()
                 # await bet_button.click()
+                # await page.get_by_role("button", "Fermer").click()
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
+                )
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",
                 )
             else:
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds}!"
+                )
                 return (
                     False,
                     f"{self.plateform}: every thing available but opportunity not kept ",
                 )
 
-        else:
-            return (
-                False,
-                f"{self.plateform}: Bet button  Not available",
-            )
+        except Exception as e:
+            self.log(f"Error when executing bet: {e}")

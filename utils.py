@@ -146,7 +146,7 @@ async def bw_connect(page, credentials):
     balance = page.locator("div.user-balance").first
     try:
 
-        await balance.wait_for(state="visible", timeout=3000)
+        await balance.wait_for(state="visible", timeout=5000)
 
     except TimeoutError as e:
 

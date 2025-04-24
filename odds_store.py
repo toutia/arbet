@@ -32,15 +32,15 @@ class OddsStore:
         bet = self.data[opponents][bet_name]
         current = bet.outcomes.get(odd_identifier, None)
 
-        async with self.lock:
-            if (
-                not current
-                or odd > current.odd
-                or (
-                    odd < current.odd and current.platform == platform
-                )  # sending 1 belongs here
-                # or odd == 1
-            ):
+        if (
+            not current
+            or odd > current.odd
+            or (
+                odd < current.odd and current.platform == platform
+            )  # sending 1 belongs here
+            # or odd == 1
+        ):
+            async with self.lock:
 
                 bet.outcomes[odd_identifier] = Outcome(odd, platform)
                 bet.last_updated = time.time()
@@ -62,7 +62,7 @@ class OddsStore:
                     )
                 return True
 
-            return False
+        return False
 
     def visualize(self):
         print("\n🧠 Current Odds Store:\n" + "=" * 40)

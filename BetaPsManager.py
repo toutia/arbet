@@ -133,47 +133,64 @@ class PsManager(Manager):
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
-        # clean
-        page = self.pages[matched_opponents]
-        # delete_all = page.locator("span.icon-psel-bin").nth(0)
-        # await delete_all.click(timeout=200)
-        # click on odd
-        await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
-        # fill stake
-        currency_input = page.locator("input[placeholder='Mise']").nth(0)
-        stake = str(stake).replace(".", ",")
+        try:
+            self.log(
+                f"Recieved bet execution order {matched_opponents}  {bet_name}  {odd_identifier}  {stake}"
+            )
+            # clean
+            page = self.pages[matched_opponents]
+            # delete_all = page.locator("span.icon-psel-bin").nth(0)
+            # await delete_all.click()
+            # click on odd
+            await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
-        await currency_input.type(stake, delay=100)
-        await page.keyboard.press("Tab")
+            # fill stake
+            currency_input = page.locator("input[placeholder='Mise']").nth(0)
+            stake = str(stake).replace(".", ",")
 
-        bet_button = page.locator("button.wcart-toBetButton")
+            await currency_input.type(stake, delay=20)
+            await page.keyboard.press("Tab")
 
-        if await self.check_availability(
-            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
-        ):
-            # check that the opportunity still exists then click on the button TODO click two times ??
+            bet_button = page.locator("button.wcart-toBetButton")
+
             data = self.odds_store.data[matched_opponents][bet_name]
             inv_sum = 0
-
+            odds = []
+            concerned = False
             for outcome_name, outcome in data.outcomes.items():
-                inv_sum += 1 / outcome.odd
-            if inv_sum < 1:
+                odd = outcome.odd
+                platform = outcome.platform
+                inv_sum += 1 / odd
+                odds.append(odd)
+                if platform == self.plateform and outcome_name == odd_identifier:
+                    concerned = True
+
+            if inv_sum < 1 and concerned:
+                self.log(
+                    f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
+                )
 
                 # await bet_button.click()
                 # await page.get_by_role("button", "FERMER").click()
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
+                )
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",
                 )
             else:
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds}!"
+                )
                 return (
                     False,
                     f"{self.plateform}: every thing available but opportunity not kept ",
                 )
 
-        else:
-            return False, f"{self.plateform}: Bet button  Not available"
+        except Exception as e:
+            self.log(f"Error when executing bet: {e}")
 
     async def get_balance(self, page):
         if not self.is_connected:

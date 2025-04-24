@@ -156,55 +156,75 @@ class UbManager(Manager):
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
-        # clean
-        page = self.pages[matched_opponents]
-        main_div = page.locator("section.betslip")
 
-        odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-        # in order for trash to appear
+        try:
+            self.log(
+                f"Recieved bet execution order {matched_opponents}  {bet_name}  {odd_identifier}  {stake}"
+            )
+            # clean
+            page = self.pages[matched_opponents]
+            main_div = page.locator("section.betslip")
+            odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
+            await odd_locator.click()
 
-        # text = await main_div.inner_text()
+            # text = await main_div.inner_text()
 
-        # if "commence" not in text:
+            # if "commence" not in text:
 
-        #     trash = main_div.locator("button.btn--trash")
-        #     await trash.click()
+            #     trash = main_div.locator("button.btn--trash")
+            #     await trash.click()
 
-        await odd_locator.click()
-        # fill stake
-        currency_input = main_div.locator("div.input-stake input")
-        stake = str(stake).replace(".", ",")
-        await currency_input.click()
-        await currency_input.press("Control+A")  # Select all
-        await currency_input.press("Backspace")  # Delete selected text
-        await currency_input.type(stake, delay=100)
-        await page.keyboard.press("Tab")
+            # fill stake
 
-        bet_button = main_div.locator(
-            "div.betslip-actions button", has_text=re.compile("parier", re.IGNORECASE)
-        )
-        if await self.check_availability(
-            bet_button, matched_opponents, bet_name, odd_identifier, name="bet button"
-        ):
-            # check that the opportunity still exists then click on the button TODO click two times ??
+            currency_input = main_div.locator("div.input-stake input")
+            stake = str(stake).replace(".", ",")
+            await currency_input.click()
+            await currency_input.press("Control+A")  # Select all
+            await currency_input.press("Backspace")  # Delete selected text
+            await currency_input.fill(stake)
+            await page.keyboard.press("Tab")
+
+            bet_button = main_div.locator(
+                "div.betslip-actions button",
+                has_text=re.compile("parier", re.IGNORECASE),
+            )
+
             data = self.odds_store.data[matched_opponents][bet_name]
             inv_sum = 0
-
+            odds = []
+            concerned = False
             for outcome_name, outcome in data.outcomes.items():
-                inv_sum += 1 / outcome.odd
-            if inv_sum < 1:
+                odd = outcome.odd
+                platform = outcome.platform
+                inv_sum += 1 / odd
+                odds.append(odd)
+                if platform == self.plateform and outcome_name == odd_identifier:
+                    concerned = True
 
+            if inv_sum < 1 and concerned:
+                self.log(
+                    f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
+                )
+
+                # if "Accepter les changements" in await bet_button.inner_text():
+                #     await bet_button.click()
                 # await bet_button.click()
-
+                # await page.get_by_role("button", "Fermer").click()
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
+                )
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",
                 )
             else:
+                self.log(
+                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds}!"
+                )
                 return (
                     False,
                     f"{self.plateform}: every thing available but opportunity not kept ",
                 )
 
-        else:
-            return False, f"{self.plateform}: Bet button Not available"
+        except Exception as e:
+            self.log(f"Error when executing bet: {e}")

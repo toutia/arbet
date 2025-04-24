@@ -80,8 +80,8 @@ class Manager:
         previous_text = await locator.text_content()
         # the odd value should be rechecked evry check_interval (can be changed dynamically to be more reactive to arbitrage opportunities)
         # static for the moment
-        pick_interval = 0.4
-        normal_interval = 2
+        pick_interval = self.browser_manager.pick_interval
+        normal_interval = self.browser_manager.normal_interval
         # when a major event happens exemple a goal , red card .. platfoms have a tendency to make odds unavailable
         # initialy available
         available = True
@@ -149,10 +149,10 @@ class Manager:
                 self.log(
                     f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {e}"
                 )
-            if check_interval == pick_interval:
-                self.log(
-                    f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in pick_interval seconds "
-                )
+            # if check_interval == pick_interval:
+            #     self.log(
+            #         f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in pick_interval seconds "
+            #     )
 
             await asyncio.sleep(check_interval)
 
@@ -171,53 +171,62 @@ class Manager:
     async def check_availability(
         self, locator, matched_opponents, bet_name, odd_identifier, name="odd button"
     ):
+        try:
+            count = await asyncio.wait_for(locator.count(), timeout=1)  # seconds
+        except Exception as e:
+            self.log(
+                f"{name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e} "
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
+        try:
+            is_visible = await asyncio.wait_for(locator.is_visible(), timeout=1)
+        except Exception as e:
+            self.log(
+                f"{name}  is not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
 
         try:
-
-            if await locator.count() == 0:
-                self.log(
-                    f"{name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  "
-                )
-                await self.odds_store.update(
-                    matched_opponents,
-                    bet_name,
-                    int(odd_identifier),
-                    1,
-                    self.plateform,
-                )
-                return False
-            if not (await locator.is_enabled() and await locator.is_visible()):
-                self.log(
-                    f"{name}  is not enabled or not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
-                )
-                await self.odds_store.update(
-                    matched_opponents,
-                    bet_name,
-                    int(odd_identifier),
-                    1,
-                    self.plateform,
-                )
-                return False
-
-            classes = await locator.get_attribute("class")
-
-            if classes and "disabled" in classes:
-                self.log(
-                    f"{name}  is disabled by class  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
-                )
-                await self.odds_store.update(
-                    matched_opponents,
-                    bet_name,
-                    int(odd_identifier),
-                    1,
-                    self.plateform,
-                )
-                return False
-            return True
-
-        except PlaywrightTimeoutError as e:
-            self.log(f"[Timeout] Locator timeout: {e}")
-            return False
+            is_enabled = await asyncio.wait_for(locator.is_enabled(), timeout=1)
         except Exception as e:
-            self.log(f"Unexpected error in locator count: {e}")
+            self.log(
+                f"{name}  is not enabled  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
             return False
+
+        box = await locator.bounding_box()
+        if not box or box["width"] == 0 or box["height"] == 0:
+            self.log(
+                f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
+            )
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return False
+
+        return True
