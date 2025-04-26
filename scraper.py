@@ -132,7 +132,8 @@ class Scraper:
         self.leagues = {
             # ("football", "laliga"): ["villarreal_espanyol"],
             # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
-            ("football", "ligue-1-mcdonalds"): ["paris-sg_nice"],
+            ("football", "ligue-1-mcdonalds"): ["lyon_rennes"],
+            # ("football", "premier-league"): ["newcastle_ipswich"],
         }
 
     async def get_bets(self):

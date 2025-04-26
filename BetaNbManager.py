@@ -78,7 +78,6 @@ class NbManager(Manager):
         try:
             amount = await balance.inner_text()
             amount = float(amount.split()[0].replace(",", "."))
-            self.log(f"Got  balance amount :{amount}")
             return amount
         except Exception as e:
             self.log(f"Unable to get balance amount : {e}")
@@ -94,8 +93,8 @@ class NbManager(Manager):
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
-        print(
-            f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
+        self.log(
+            f"Got  {  len(match_locators) if match_locators else 0  } matches in {link} : looking for {matches}"
         )
         found = 0
         for e in match_locators:
@@ -104,20 +103,19 @@ class NbManager(Manager):
                 new_page = await new_page_info.value
                 await new_page.wait_for_load_state("domcontentloaded")
                 opponents = self.get_opponents(new_page)
-                print(opponents)
+
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
                 if matched_opponents in matches:
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
-                        print(bet_name)
+
                         bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
                             odd_identifier = index
                             odd = await loc.inner_text()
-                            print(odd)
 
                             await self.odds_store.update(
                                 matched_opponents,
@@ -137,9 +135,7 @@ class NbManager(Manager):
                                     loc,
                                 )
                             )
-                            print(
-                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
-                            )
+
                     found += 1
                     if found == len(matches):
                         break
@@ -156,7 +152,7 @@ class NbManager(Manager):
             page = self.pages[matched_opponents]
             main_div = page.locator("div#bettingslip-component").nth(0)
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click()
+            await odd_locator.click(timeout=100)
             # in order for trash to appear
 
             # text = await main_div.inner_text()
@@ -170,8 +166,8 @@ class NbManager(Manager):
                 "input[class='autostake-input-container']"
             )
             stake = str(stake).replace(".", ",")
-            await currency_input.click()
-            await currency_input.fill(stake)
+            await currency_input.click(timeout=1000)
+            await currency_input.fill(stake, timeout=100)
             # await page.keyboard.press("Tab")
 
             bet_button = main_div.locator("button[id='bettingslip-submit']")
@@ -215,3 +211,14 @@ class NbManager(Manager):
 
         except Exception as e:
             self.log(f"Error when executing bet: {e}")
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return (
+                False,
+                f"{self.plateform}: Error when executing bet: {e} ",
+            )

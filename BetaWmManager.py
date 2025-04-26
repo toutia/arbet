@@ -154,9 +154,8 @@ class WmManager(Manager):
 
         match_locators = await self.get_match_locators(page)
         found = 0
-
-        print(
-            f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
+        self.log(
+            f"Got  {  len(match_locators) if match_locators else 0  } matches in {link} : looking for {matches}"
         )
         for e in match_locators:
 
@@ -172,7 +171,7 @@ class WmManager(Manager):
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
-                        print(bet_name)
+
                         bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
@@ -197,9 +196,7 @@ class WmManager(Manager):
                                     loc,
                                 )
                             )
-                            print(
-                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
-                            )
+
                     found += 1
                     if found == len(matches):
                         break
@@ -220,16 +217,18 @@ class WmManager(Manager):
             # delete_button = main_div.locator("svg").nth(0)
             # await delete_button.click()
             # click on odd
-            await self.locators[matched_opponents][bet_name][odd_identifier].click()
+            await self.locators[matched_opponents][bet_name][odd_identifier].click(
+                timeout=100
+            )
 
             # fill stake
 
             currency_input = main_div.locator("input").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.click()
+            await currency_input.click(timeout=1000)
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
-            await currency_input.fill(stake)
+            await currency_input.fill(stake, timeout=100)
 
             bet_button = main_div.locator("button")
 
@@ -272,3 +271,15 @@ class WmManager(Manager):
 
         except Exception as e:
             self.log(f"Error when executing bet: {e}")
+
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return (
+                False,
+                f"{self.plateform}: Error when executing bet: {e} ",
+            )

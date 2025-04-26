@@ -75,6 +75,9 @@ class Manager:
         """
         monitor one odd value oidd_identifier  corresponding to the bet_name market for the matched_opponents match using locator already identified
         """
+        self.log(
+            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Started Monitoring"
+        )
 
         # odd value when monitoring starts
         previous_text = await locator.inner_text()
@@ -106,7 +109,7 @@ class Manager:
                             self.plateform,
                         ]
                         self.log(
-                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}]Changed check interval from normal_interval to pick_interval"
+                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval"
                         )
                     continue
 
@@ -115,11 +118,17 @@ class Manager:
                     self.log(
                         f" {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier}  |  {previous_text} --->  {current_text}"
                     )
+                float_value = 1
+                try:
+                    float_value = float(current_text.replace(",", "."))
+                except Exception as e:
+                    self.log({e})
+
                 arbitrage = await self.odds_store.update(
                     matched_opponents,
                     bet_name,
                     int(odd_identifier),
-                    float(current_text.replace(",", ".")),
+                    float_value,
                     self.plateform,
                 )
                 if arbitrage:
@@ -161,7 +170,7 @@ class Manager:
             try:
                 await coro
             except Exception as e:
-                print(f"{self.plateform }  Background task exception: {e}")
+                self.log(f" Background task exception: {e}")
 
         asyncio.create_task(wrapper())
 
@@ -171,6 +180,9 @@ class Manager:
     async def check_availability(
         self, locator, matched_opponents, bet_name, odd_identifier, name="odd button"
     ):
+
+        # TODO if pari suspendu exemple bc = need to click on button Fermer
+
         try:
             count = await asyncio.wait_for(locator.count(), timeout=1)  # seconds
         except Exception as e:
@@ -215,9 +227,12 @@ class Manager:
             )
             return False
 
+        # # TODO need to fix for nb
         # box = await locator.bounding_box()
-        # print(box)
-        # if not box or box["width"] == 0 or box["height"] == 0:
+
+        # if (
+        #     not box or box["width"] == 0 or box["height"] == 0
+        # ) and self.plateform != "ub":
         #     self.log(
         #         f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier} "
         #     )

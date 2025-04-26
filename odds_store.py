@@ -22,6 +22,7 @@ class OddsStore:
     def __init__(self):
         self.data = defaultdict(dict)
         self.lock = asyncio.Lock()
+        self.bet_outcomes = {"1N2": 3}  # suppose it is football need to udjust
 
     async def update(self, opponents, bet_name, odd_identifier, odd, platform):
 
@@ -49,51 +50,55 @@ class OddsStore:
             for outcome_name, outcome in bet.outcomes.items():
                 inv_sum += 1 / outcome.odd
 
-            print(f"🎯 Opponents: {opponents}")
-            print(f"🎯 bet Name: {bet_name}")
+            self.log(f"🎯 Opponents: {opponents}")
+            self.log(f"🎯 bet Name: {bet_name}")
             formatted_time = datetime.fromtimestamp(bet.last_updated).strftime(
                 "%H:%M:%S.%f"
             )[
                 :-3
             ]  # trim to milliseconds
-            print(f"⏱ Last Updated: {formatted_time}")
+            self.log(f"⏱ Last Updated: {formatted_time}")
 
-            print("  🧾 Outcomes:")
+            self.log("  🧾 Outcomes:")
             for outcome_name, outcome in bet.outcomes.items():
-                print(
+                self.log(
                     f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
                 )
-            if inv_sum < 1:
-                print("  💰 Arbitrage Opportunity FOUND! 🚀")
+            if inv_sum < 1 and len(bet.outcomes) == self.bet_outcomes[bet_name]:
+                self.log("  💰 Arbitrage Opportunity FOUND! 🚀")
                 return True
             else:
-                print("  ⚖️  No Arbitrage")
+                self.log("  ⚖️  No Arbitrage")
                 return False
 
         return False
 
+    def log(self, message):
+        now = datetime.now().strftime("%H:%M:%S.%f")[:-3]  # Cut to milliseconds
+        print(f"[{now}][odds_store] {message}")
+
     def visualize(self):
-        print("\n🧠 Current Odds Store:\n" + "=" * 40)
+        self.log("🧠 Current Odds Store:" + "=" * 40)
         for opponents, bets in self.data.items():
             for bet_name, bet_data in bets.items():
-                print(f"🎯 Opponents: {opponents}")
-                print(f"🎯 bet Name: {bet_name}")
+                self.log(f"🎯 Opponents: {opponents}")
+                self.log(f"🎯 bet Name: {bet_name}")
                 formatted_time = datetime.fromtimestamp(bet_data.last_updated).strftime(
                     "%H:%M:%S.%f"
                 )[
                     :-3
                 ]  # trim to milliseconds
-                print(f"⏱ Last Updated: {formatted_time}")
+                self.log(f"⏱ Last Updated: {formatted_time}")
 
-                print("  🧾 Outcomes:")
+                self.log("  🧾 Outcomes:")
                 inv_sum = 0
                 for outcome_name, outcome in bet_data.outcomes.items():
                     inv_sum += 1 / outcome.odd
-                    print(
+                    self.log(
                         f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
                     )
                 if inv_sum < 1:
-                    print("  💰 Arbitrage Opportunity FOUND! 🚀")
+                    self.log("  💰 Arbitrage Opportunity FOUND! 🚀")
                 else:
-                    print("  ⚖️  No Arbitrage")
-                print("-" * 40)
+                    self.log("  ⚖️  No Arbitrage")
+                self.log("-" * 40)

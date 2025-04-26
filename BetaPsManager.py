@@ -74,16 +74,16 @@ class PsManager(Manager):
     async def get_bets(self, link, matches, sport):
         page = await self.context.new_page()
         if not self.is_connected:
-            print("importing  cookies ")
+
             await self.connect()
-        print("going to link")
+
         await page.goto(link)
         # await self.accept_cookies(page)
         self.browser_manager.balances[self.plateform] = await self.get_balance(page)
         match_locators = await self.get_match_locators(page)
 
-        print(
-            f"[{time.strftime('%H:%M:%S')}] Got  {  len(match_locators) if match_locators else 0  } matches locators   in plateform {self.plateform}"
+        self.log(
+            f"Got  {  len(match_locators) if match_locators else 0  } matches in {link} : looking for {matches}"
         )
         found = 0
         for e in match_locators:
@@ -99,7 +99,7 @@ class PsManager(Manager):
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
-                        print(bet_name)
+
                         bet_locators = self.get_bet_locators(sport, new_page, bet_name)
 
                         for index, loc in enumerate(bet_locators):
@@ -121,9 +121,6 @@ class PsManager(Manager):
                                     matched_opponents, bet_name, odd_identifier, loc
                                 )
                             )
-                            print(
-                                f"[{time.strftime('%H:%M:%S')}] Started Monitoring of   match : {opponents}== {matched_opponents } | bet : {bet_name}  | odd : {odd_identifier} in plateform {self.plateform}"
-                            )
 
                     found += 1
                     if found == len(matches):
@@ -143,13 +140,15 @@ class PsManager(Manager):
             # delete_all = page.locator("span.icon-psel-bin").nth(0)
             # await delete_all.click()
             # click on odd
-            await self.locators[matched_opponents][bet_name][odd_identifier].click()
+            await self.locators[matched_opponents][bet_name][odd_identifier].click(
+                timeout=100
+            )
 
             # fill stake
             currency_input = page.locator("input[placeholder='Mise']").nth(0)
             stake = str(stake).replace(".", ",")
 
-            await currency_input.type(stake, delay=20)
+            await currency_input.type(stake, delay=20, timeout=100)
             await page.keyboard.press("Tab")
 
             bet_button = page.locator("button.wcart-toBetButton")
@@ -191,6 +190,17 @@ class PsManager(Manager):
 
         except Exception as e:
             self.log(f"Error when executing bet: {e}")
+            await self.odds_store.update(
+                matched_opponents,
+                bet_name,
+                int(odd_identifier),
+                1,
+                self.plateform,
+            )
+            return (
+                False,
+                f"{self.plateform}: Error when executing bet: {e} ",
+            )
 
     async def get_balance(self, page):
         if not self.is_connected:
@@ -220,10 +230,7 @@ class PsManager(Manager):
 
             for bet_name, locators in v.items():
                 index = await self.get_winning_index(matched_opponents, bet_name)
-                print(f"index here {index}")
                 combined.append(locators[int(index)])
-
-        print(combined)
 
         for locator in combined:
             await locator.click()

@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime
 import json
 import time
 import grpc
@@ -93,7 +94,6 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         return self.manager_classes[plateform](context, self.odds_store, self)
 
     async def GetBets(self, request, context):
-        print(request)
         async with self.lock:
             plateform = request.plateform
             link = request.link
@@ -145,15 +145,15 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 status="success", message="Browser shutdown."
             )
 
+    def log(self, message):
+        now = datetime.now().strftime("%H:%M:%S.%f")[:-3]  # Cut to milliseconds
+        print(f"[{now}][Server] {message}")
+
     async def SubmitOpportunity(self, opponents, bet_name):
 
         self.processing = True
 
         print(self.balances)
-
-        # opponents = request.opponents
-        # bet_name = request.bet_name
-        message = ""
         # may be  accelerate the rate of check by manager temporarimly here
         data = self.odds_store.data[opponents][bet_name]
         inv_sum = 0
@@ -171,11 +171,11 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             platforms.add(platform)
             inv_sum += 1 / outcome.odd
         if inv_sum < 1 and ok and self.executed_opportunities < self.max_executed:
-            print(f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀")
+            self.log(f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀")
             stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=10)
-            print("Odds :", odds)
-            print("Stakes (euros):", stakes)
-            print("Profit per outcome (euros):", profits)
+            self.log("Odds :", odds)
+            self.log("Stakes (euros):", stakes)
+            self.log("Profit per outcome (euros):", profits)
 
             # placing bet logic
             sorted_outcomes = sorted(
@@ -198,18 +198,18 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             statuses = []
             for result in results:
                 if isinstance(result, Exception):
-                    print("Error during bet:", result)
+                    self.log("Error during bet:", result)
                     statuses.append(False)
                 else:
                     status, msg = result
-                    print(status, msg)
+                    self.log(status, msg)
                     statuses.append(status)
 
             if all(statuses):
                 self.executed_opportunities += 1
         else:
-            print(
-                f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.max_executed}  | plateforms {platforms}! 🚀"
+            self.log(
+                f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.executed_opportunities} / {self.max_executed}  | plateforms {platforms}! 🚀"
             )
 
         self.processing = False
