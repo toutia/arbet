@@ -7,7 +7,7 @@ from playwright.sync_api import TimeoutError
 
 
 def get_similar_key(target, data_dict, threshold=60):
-    best_match = None
+    best_match = target
     best_score = 0
 
     for key in data_dict.keys():
@@ -16,11 +16,12 @@ def get_similar_key(target, data_dict, threshold=60):
             best_score = score
             best_match = key
 
-    if best_score >= threshold:
-        return best_match
-    else:
+    # if best_score >= threshold:
+    #     return best_match
+    # else:
 
-        return target
+    #     return target
+    return best_match
 
 
 def safe_round(stake):

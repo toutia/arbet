@@ -77,7 +77,7 @@ class Manager:
         """
 
         # odd value when monitoring starts
-        previous_text = await locator.text_content()
+        previous_text = await locator.inner_text()
         # the odd value should be rechecked evry check_interval (can be changed dynamically to be more reactive to arbitrage opportunities)
         # static for the moment
         pick_interval = self.browser_manager.pick_interval
@@ -110,7 +110,7 @@ class Manager:
                         )
                     continue
 
-                current_text = await locator.text_content()
+                current_text = await locator.inner_text()
                 if current_text != previous_text:
                     self.log(
                         f" {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier}  |  {previous_text} --->  {current_text}"
@@ -215,18 +215,19 @@ class Manager:
             )
             return False
 
-        box = await locator.bounding_box()
-        if not box or box["width"] == 0 or box["height"] == 0:
-            self.log(
-                f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
-            )
-            await self.odds_store.update(
-                matched_opponents,
-                bet_name,
-                int(odd_identifier),
-                1,
-                self.plateform,
-            )
-            return False
+        # box = await locator.bounding_box()
+        # print(box)
+        # if not box or box["width"] == 0 or box["height"] == 0:
+        #     self.log(
+        #         f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier} "
+        #     )
+        #     await self.odds_store.update(
+        #         matched_opponents,
+        #         bet_name,
+        #         int(odd_identifier),
+        #         1,
+        #         self.plateform,
+        #     )
+        #     return False
 
         return True

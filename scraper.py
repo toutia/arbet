@@ -47,10 +47,18 @@ class Scraper:
 
     def __init__(self):
 
-        # self.plateforms = ["ps"]
-        self.plateforms = ["ps", "wm", "bc", "bw", "ub"]
+        # self.plateforms = ["ub"]
+        self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
+                "d1-japon": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/japon/d1-japon",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/52/82",
+                    "bc": "https://www.betclic.fr/football-sfootball/japon-j-league-c503",
+                    "ub": "https://www.unibet.fr/sport/football/japon/j1-league",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/japon-52/j-league-102360",
+                    "nb": "https://www.netbet.fr/football/japon/j-league",
+                },
                 "ligue-1-mcdonalds": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-1-mcdonalds",
                     "wm": "https://www.winamax.fr/paris-sportifs/sports/1/7/4",
@@ -122,8 +130,9 @@ class Scraper:
             },
         }
         self.leagues = {
-            # ("football", "ligue-1-mcdonalds"): ["paris-sg_nice"],
-            ("football", "laliga"): ["villarreal_espanyol"],
+            # ("football", "laliga"): ["villarreal_espanyol"],
+            # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
+            ("football", "ligue-1-mcdonalds"): ["paris-sg_nice"],
         }
 
     async def get_bets(self):

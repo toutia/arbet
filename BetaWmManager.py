@@ -207,7 +207,7 @@ class WmManager(Manager):
                     await new_page.close()
         await page.close()
 
-    @profile
+    # @profile
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
 
         try:

@@ -19,7 +19,8 @@ class UbManager(Manager):
         matches = await page.locator(
             "section.eventcard--toplight .eventcard-team"
         ).all()
-        return matches
+        live_matches = await page.locator("section.eventcard.eventcard--live").all()
+        return live_matches + matches
 
     async def accept_cookies(self, page):
         if self.accepted_cookies == False:

@@ -48,19 +48,27 @@ class OddsStore:
             inv_sum = 0
             for outcome_name, outcome in bet.outcomes.items():
                 inv_sum += 1 / outcome.odd
-            if inv_sum < 1:
-                print(f"🎯 Opponents: {opponents}")
-                print(f"🎯 bet Name: {bet_name}")
 
+            print(f"🎯 Opponents: {opponents}")
+            print(f"🎯 bet Name: {bet_name}")
+            formatted_time = datetime.fromtimestamp(bet.last_updated).strftime(
+                "%H:%M:%S.%f"
+            )[
+                :-3
+            ]  # trim to milliseconds
+            print(f"⏱ Last Updated: {formatted_time}")
+
+            print("  🧾 Outcomes:")
+            for outcome_name, outcome in bet.outcomes.items():
                 print(
-                    f"  ⏱ Last Updated: {time.strftime('%H:%M:%S.%f', time.localtime(bet.last_updated))[:-3]}"
+                    f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
                 )
-                print("  🧾 Outcomes:")
-                for outcome_name, outcome in bet.outcomes.items():
-                    print(
-                        f"    - {outcome_name:20} ➤  Odd: {outcome.odd:.2f}  |  Platform: {outcome.platform}"
-                    )
+            if inv_sum < 1:
+                print("  💰 Arbitrage Opportunity FOUND! 🚀")
                 return True
+            else:
+                print("  ⚖️  No Arbitrage")
+                return False
 
         return False
 
@@ -70,10 +78,13 @@ class OddsStore:
             for bet_name, bet_data in bets.items():
                 print(f"🎯 Opponents: {opponents}")
                 print(f"🎯 bet Name: {bet_name}")
+                formatted_time = datetime.fromtimestamp(bet_data.last_updated).strftime(
+                    "%H:%M:%S.%f"
+                )[
+                    :-3
+                ]  # trim to milliseconds
+                print(f"⏱ Last Updated: {formatted_time}")
 
-                print(
-                    f"  ⏱ Last Updated: {time.strftime('%H:%M:%S.%f', time.localtime(bet_data.last_updated))[:-3]}"
-                )
                 print("  🧾 Outcomes:")
                 inv_sum = 0
                 for outcome_name, outcome in bet_data.outcomes.items():
