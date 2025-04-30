@@ -123,7 +123,9 @@ class Manager:
                 try:
                     float_value = float(current_text.replace(",", "."))
                 except Exception as e:
-                    self.log({e})
+                    self.log(
+                        f"Error when getting the value : the text can not be converted to float {current_text if current_text else 'None' }."
+                    )
 
                 arbitrage = await self.odds_store.update(
                     matched_opponents,
@@ -157,7 +159,7 @@ class Manager:
                 previous_text = current_text
             except Exception as e:
                 self.log(
-                    f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {e}"
+                    f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {str(e)}"
                 )
             # if check_interval == pick_interval:
             #     self.log(
@@ -268,7 +270,7 @@ class Manager:
                     text = await loc.inner_text()
                     self.log(f"Checking {matched_opponents} : {text} minutes elapsed ")
                     # 90'+1' minutes elapsed
-                    match_is_ended = int(text.split("+")[0][:-1]) > 90
+                    match_is_ended = int(text.split("+")[0][:-1]) == 90
                     if match_is_ended:
 
                         self.browser_manager.match_ended[matched_opponents] = True

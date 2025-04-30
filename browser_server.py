@@ -208,6 +208,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
 
             if all(statuses):
                 self.executed_opportunities += 1
+                self.match_ended[opponents] = True
         else:
             self.log(
                 f"  💰 Arbitrage Opportunity REFUSED : {inv_sum} | executed :  {self.executed_opportunities} / {self.max_executed}  | plateforms {platforms}! 🚀"

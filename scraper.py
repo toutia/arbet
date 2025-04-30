@@ -47,8 +47,9 @@ class Scraper:
 
     def __init__(self):
 
-        self.plateforms = ["ps"]
-        # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
+        # self.plateforms = ["ps"]
+        self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
+        # self.plateforms = ["ps", "wm", "bc", "bw", "ub"]
         self.paths = {
             "football": {
                 "d1-japon": {
@@ -104,6 +105,14 @@ class Scraper:
                     "pi": "https://www.pinnacle.com/fr/soccer/uefa-champions-league/matchups/#all",
                     "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
                 },
+                "afc-champions-league": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/asie/afc-champions-league",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/4/10172",
+                    "bc": "https://www.betclic.fr/live",
+                    "ub": "https://www.unibet.fr/live",
+                    "bw": "https://sports.bwin.fr/fr/sports/en-direct/football-4",
+                    "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
+                },
                 "d1-paraguay": {
                     "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/paraguay-48/primera-division-apertura-102267",
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/paraguay/d1-paraguay",
@@ -150,8 +159,9 @@ class Scraper:
             # ("football", "premier-league"): ["newcastle_ipswich"],
             # ("football", "d1-colombie"): ["fortaleza-fc_indep-medellin"],
             # ("football", "d1-argentine"): ["ca-platense_ca-talleres"],
-            # ("football", "champions-league"): ["fc-barcelone_inter-milan"],
-            ("football", "d1-lettonie"): ["fk-tukums-2000_bfc-daugavpils"],
+            ("football", "champions-league"): ["fc-barcelone_inter-milan"],
+            # ("football", "d1-lettonie"): ["fk-tukums-2000_bfc-daugavpils"],
+            # ("football", "afc-champions-league"): ["al-nassr_kawasakifront"],
         }
 
     async def get_bets(self):

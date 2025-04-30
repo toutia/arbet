@@ -182,6 +182,7 @@ class PsManager(Manager):
                 await page.get_by_role(
                     "button", name=re.compile("fermer", re.IGNORECASE)
                 ).click()
+
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
