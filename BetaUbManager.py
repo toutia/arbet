@@ -138,7 +138,7 @@ class UbManager(Manager):
                             self.locators[matched_opponents][bet_name][
                                 odd_identifier
                             ] = loc
-                            asyncio.create_task(
+                            task = self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents,
                                     bet_name,
@@ -146,6 +146,12 @@ class UbManager(Manager):
                                     loc,
                                 )
                             )
+                            self.monitors[matched_opponents].append(task)
+
+                    # fire a background task to monitor the match status
+                    task = self.fire_and_log(
+                        self.monitor_match(matched_opponents, new_page)
+                    )
 
                     found += 1
                     if found == len(matches):

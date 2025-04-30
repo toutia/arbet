@@ -116,15 +116,21 @@ class PsManager(Manager):
                             self.locators[matched_opponents][bet_name][
                                 odd_identifier
                             ] = loc
-                            self.fire_and_log(
+                            task = self.fire_and_log(
                                 self.monitor_element_changes(
                                     matched_opponents, bet_name, odd_identifier, loc
                                 )
                             )
+                            self.monitors[matched_opponents].append(task)
 
+                    # fire a background task to monitor the match status
+                    task = self.fire_and_log(
+                        self.monitor_match(matched_opponents, new_page)
+                    )
                     found += 1
                     if found == len(matches):
                         break
+
                 else:
                     await new_page.close()
         await page.close()

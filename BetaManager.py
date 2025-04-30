@@ -28,6 +28,7 @@ class Manager:
         self.pages = {}
         self.redis = redis.Redis(host="localhost", port=6379, decode_responses=True)
         self.pubsub = self.redis.pubsub()
+        self.monitors = defaultdict(list)
         # TODO  per match is better
         self.available = True
         with open("config.json") as f:
@@ -169,10 +170,14 @@ class Manager:
         async def wrapper():
             try:
                 await coro
+            except asyncio.CancelledError:
+                self.log("Background task was cancelled")
+                raise  # important: re-raise so cancellation propagates
             except Exception as e:
-                self.log(f" Background task exception: {e}")
+                self.log(f"Background task exception: {e}")
 
-        asyncio.create_task(wrapper())
+        task = asyncio.create_task(wrapper())
+        return task
 
     def get_bet_locators(self, sport, page, bet_type):
         return get_platform_bet_locators(self.plateform, sport, page, bet_type)
@@ -246,3 +251,37 @@ class Manager:
         #     return False
 
         return True
+
+    async def monitor_match(self, matched_opponents, page):
+        # locate elapsed time using page
+
+        loc = page.locator(
+            "main#psel-main-content psel-live-timer time.psel-timer"
+        ).nth(0)
+
+        while True:
+            # get inner-text of elapsed time = try   Only ps doing this for optimization purposes
+
+            if self.plateform == "ps":
+                text = ""
+                try:
+                    text = await loc.inner_text()
+                    self.log(f"Checking {matched_opponents} : {text} minutes elapsed ")
+                    # 90'+1' minutes elapsed
+                    match_is_ended = int(text.split("+")[0][:-1]) > 90
+                    if match_is_ended:
+
+                        self.browser_manager.match_ended[matched_opponents] = True
+                except Exception as e:
+                    self.log(
+                        f"Elapsed time unavailable for {matched_opponents}: match not started."
+                    )
+
+            if self.browser_manager.match_ended[matched_opponents]:
+                for t in self.monitors[matched_opponents]:
+                    t.cancel()
+                    await t
+                    self.log("Task Canceled due to match termination")
+                await page.close()
+
+            await asyncio.sleep(60)

@@ -52,6 +52,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.processing = False
         self.pick_interval = 0.3
         self.normal_interval = 1
+        self.match_ended = defaultdict(bool)
         with open("config.json") as f:
             self.credentials = json.load(f)
 

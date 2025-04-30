@@ -47,8 +47,8 @@ class Scraper:
 
     def __init__(self):
 
-        # self.plateforms = ["ub"]
-        self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
+        self.plateforms = ["ps"]
+        # self.plateforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
         self.paths = {
             "football": {
                 "d1-japon": {
@@ -74,6 +74,9 @@ class Scraper:
                     "ub": "https://www.unibet.fr/sport/football/estonie/meistriliiga",
                     "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/france-16/ligue-1-102843",
                     "pi": "https://www.pinnacle.com/fr/soccer/france-ligue-1/matchups/#all",
+                },
+                "d1-lettonie": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/lettonie/d1-lettonie"
                 },
                 "ligue-2-bkt": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/france/ligue-2-bkt",
@@ -109,6 +112,17 @@ class Scraper:
                     "ub": "https://www.unibet.fr/sport/football/paraguay/primera-division",
                     "nb": "https://www.netbet.fr/football/paraguay/primera-division",
                 },
+                "d1-colombie": {
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/colombie-45/primera-a-apertura-102161",
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/colombie/d1-colombie",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/274/19232",
+                    "bc": "https://www.betclic.fr/football-sfootball/colombie-primera-a-c5500",
+                    "ub": "https://www.unibet.fr/sport/football/colombie/primera-a",
+                    "nb": "https://www.netbet.fr/football/colombie/primera-a",
+                },
+                "d1-argentine": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-en-direct/3180109/ca-platense-vs-ca-talleres"
+                },
                 "laliga": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/espagne/laliga",
                     "wm": "https://www.winamax.fr/paris-sportifs/sports/1/32/36",
@@ -132,8 +146,12 @@ class Scraper:
         self.leagues = {
             # ("football", "laliga"): ["villarreal_espanyol"],
             # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
-            ("football", "ligue-1-mcdonalds"): ["lyon_rennes"],
+            # ("football", "ligue-1-mcdonalds"): ["lyon_rennes"],
             # ("football", "premier-league"): ["newcastle_ipswich"],
+            # ("football", "d1-colombie"): ["fortaleza-fc_indep-medellin"],
+            # ("football", "d1-argentine"): ["ca-platense_ca-talleres"],
+            # ("football", "champions-league"): ["fc-barcelone_inter-milan"],
+            ("football", "d1-lettonie"): ["fk-tukums-2000_bfc-daugavpils"],
         }
 
     async def get_bets(self):
