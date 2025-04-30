@@ -210,14 +210,15 @@ class UbManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
+                # Unibet is particularly slow whe placing the bet
 
-                # if "Accepter les changements" in await bet_button.inner_text():
-                #     await bet_button.click()
-                # await bet_button.click()
-                # await page.get_by_role("button", "Fermer").click()
+                await bet_button.click(timeout=100)
+                # unibet displays a close image x
+                # reload the page toi reinitialize
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
+                await page.reload()
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",

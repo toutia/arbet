@@ -156,7 +156,7 @@ class NbManager(Manager):
                 f"Recieved bet execution order {matched_opponents}  {bet_name}  {odd_identifier}  {stake}"
             )
             page = self.pages[matched_opponents]
-            main_div = page.locator("div#bettingslip-component").nth(0)
+            main_div = page.locator("div#bettingslip-component").first
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
             await odd_locator.click(timeout=100)
             # in order for trash to appear
@@ -168,9 +168,7 @@ class NbManager(Manager):
 
             # fill stake
 
-            currency_input = main_div.locator(
-                "input[class='autostake-input-container']"
-            )
+            currency_input = main_div.locator("input.autostake-input-container").first
             stake = str(stake).replace(".", ",")
             await currency_input.click(timeout=1000)
             await currency_input.fill(stake, timeout=100)
@@ -195,13 +193,13 @@ class NbManager(Manager):
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
 
-                # if "Accepter les changements" in await bet_button.inner_text():
-                #     await bet_button.click()
-                # await bet_button.click()
-                # await page.get_by_role("button", "Fermer").click()
+                await bet_button.click(timeout=100)
+
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
+                # reloading page allows to reinitialize after bet placing
+                await page.reload()
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",

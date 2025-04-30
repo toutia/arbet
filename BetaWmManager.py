@@ -255,10 +255,13 @@ class WmManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
-                # if "Accepter les changements" in await bet_button.inner_text():
-                #     await bet_button.click()
-                # await bet_button.click()
-                # await page.get_by_role("button", "Fermer").click()
+                if "Accepter les changements" in await bet_button.inner_text():
+                    await bet_button.click(timeout=100)
+                await bet_button.click(timeout=100)
+
+                await page.get_by_role(
+                    "button", name=re.compile("fermer", re.IGNORECASE)
+                ).click()
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )

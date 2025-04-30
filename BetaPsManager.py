@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 import json
+import re
 import time
 import asyncio
 
@@ -176,8 +177,11 @@ class PsManager(Manager):
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
 
-                # await bet_button.click()
-                # await page.get_by_role("button", "FERMER").click()
+                await bet_button.click(timeout=100)
+
+                await page.get_by_role(
+                    "button", name=re.compile("fermer", re.IGNORECASE)
+                ).click()
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
