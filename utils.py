@@ -207,14 +207,14 @@ async def ps_connect(page, credentials):
         await connection_button.click()
         email = page.locator('input[name="email"]')
         await email.click()
-        await email.type(credentials["email"], delay=100)
+        await email.type(credentials["email"], delay=200)
         await page.keyboard.press("Tab")
         await asyncio.sleep(random.uniform(0.1, 4.3))
         await page.keyboard.press("Tab")
 
         await page.keyboard.press("Tab")
 
-        await page.keyboard.type(credentials["password"], delay=200)
+        await page.keyboard.type(credentials["password"], delay=100)
         await asyncio.sleep(random.uniform(0.1, 4.3))
         await page.keyboard.press("Tab")
         await asyncio.sleep(random.uniform(0.1, 4.3))

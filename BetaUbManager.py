@@ -170,7 +170,7 @@ class UbManager(Manager):
             page = self.pages[matched_opponents]
             main_div = page.locator("section.betslip")
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=100)
+            await odd_locator.click()
 
             # text = await main_div.inner_text()
 
@@ -183,10 +183,10 @@ class UbManager(Manager):
 
             currency_input = main_div.locator("div.input-stake input")
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=1000)
+            await currency_input.click()
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
-            await currency_input.fill(stake, timeout=100)
+            await currency_input.fill(stake)
             await page.keyboard.press("Tab")
 
             bet_button = main_div.locator(
@@ -211,14 +211,15 @@ class UbManager(Manager):
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
                 # Unibet is particularly slow whe placing the bet
-
-                await bet_button.click(timeout=100)
+                if self.browser_manager.place_bets:
+                    await bet_button.click()
+                    await page.reload()
                 # unibet displays a close image x
                 # reload the page toi reinitialize
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
-                await page.reload()
+
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",

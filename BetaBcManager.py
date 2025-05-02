@@ -164,7 +164,7 @@ class BcManager(Manager):
             page = self.pages[matched_opponents]
             main_div = page.locator("div.progressiveBettingSlip")
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=100)
+            await odd_locator.click()
             # in order for trash to appear
 
             # text = await main_div.locator(
@@ -180,7 +180,7 @@ class BcManager(Manager):
             # fill stake
             currency_input = main_div.locator("input[name='stakeField']").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.fill(stake, timeout=1000)
+            await currency_input.fill(stake)
 
             bet_button = main_div.locator("button[id='betBtn']")
 
@@ -200,11 +200,11 @@ class BcManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
-
-                await bet_button.click(timeout=100)
-                await page.get_by_role(
-                    "button", name=re.compile("fermer", re.IGNORECASE)
-                ).click()
+                if self.browser_manager.place_bets:
+                    await bet_button.click()
+                    await page.get_by_role(
+                        "button", name=re.compile("fermer", re.IGNORECASE)
+                    ).click()
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )

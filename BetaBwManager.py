@@ -195,15 +195,15 @@ class BwManager(Manager):
             #     await trash.click()
 
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=100)
+            await odd_locator.click()
             # fill stake
 
             currency_input = main_div.locator("input.stake-input-value")
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=100)
+            await currency_input.click()
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
-            await currency_input.type(stake, delay=20, timeout=100)
+            await currency_input.type(stake, delay=20)
             await page.keyboard.press("Tab")
 
             bet_button = main_div.locator(
@@ -226,15 +226,16 @@ class BwManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
-
-                await bet_button.click(timeout=100)
+                if self.browser_manager.place_bets:
+                    await bet_button.click()
+                    await page.get_by_role(
+                        "button", name=re.compile("fermer", re.IGNORECASE)
+                    ).click()
 
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )
-                await page.get_by_role(
-                    "button", name=re.compile("fermer", re.IGNORECASE)
-                ).click()
+
                 return (
                     True,
                     f"{self.plateform}: every thing available , opportunity kept and bet executed",

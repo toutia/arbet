@@ -147,15 +147,13 @@ class PsManager(Manager):
             # delete_all = page.locator("span.icon-psel-bin").nth(0)
             # await delete_all.click()
             # click on odd
-            await self.locators[matched_opponents][bet_name][odd_identifier].click(
-                timeout=100
-            )
+            await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
             # fill stake
             currency_input = page.locator("input[placeholder='Mise']").nth(0)
             stake = str(stake).replace(".", ",")
 
-            await currency_input.type(stake, delay=20, timeout=100)
+            await currency_input.type(stake, delay=20)
             await page.keyboard.press("Tab")
 
             bet_button = page.locator("button.wcart-toBetButton")
@@ -176,12 +174,12 @@ class PsManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
+                if self.browser_manager.place_bets:
+                    await bet_button.click()
 
-                await bet_button.click(timeout=100)
-
-                await page.get_by_role(
-                    "button", name=re.compile("fermer", re.IGNORECASE)
-                ).click()
+                    await page.get_by_role(
+                        "button", name=re.compile("fermer", re.IGNORECASE)
+                    ).click()
 
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
@@ -250,7 +248,7 @@ class PsManager(Manager):
         currency_input = page.locator("input[placeholder='Mise']").nth(0)
         stake = str(stake).replace(".", ",")
 
-        await currency_input.type(stake, delay=100)
+        await currency_input.type(stake, delay=200)
         await page.keyboard.press("Tab")
 
         # bet_button = page.locator("button.wcart-toBetButton")

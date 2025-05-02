@@ -76,9 +76,14 @@ class Manager:
         """
         monitor one odd value oidd_identifier  corresponding to the bet_name market for the matched_opponents match using locator already identified
         """
+
         self.log(
             f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Started Monitoring"
         )
+
+        # allow page to stabilize
+
+        await asyncio.sleep(3)
 
         # odd value when monitoring starts
         previous_text = await locator.inner_text()
@@ -103,6 +108,7 @@ class Manager:
                     odd_identifier,
                     name="odd button",
                 )
+
                 if not available:
                     if check_interval != pick_interval:
                         self.browser_manager.check_interval[matched_opponents] = [
@@ -110,9 +116,18 @@ class Manager:
                             self.plateform,
                         ]
                         self.log(
-                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval"
+                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval : Odd not available !"
                         )
                     continue
+                elif check_interval != normal_interval and platform == self.plateform:
+
+                    self.browser_manager.check_interval[matched_opponents] = [
+                        normal_interval,
+                        self.plateform,
+                    ]
+                    self.log(
+                        f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval : Odd available !"
+                    )
 
                 current_text = await locator.inner_text()
                 if current_text != previous_text:
@@ -124,7 +139,7 @@ class Manager:
                     float_value = float(current_text.replace(",", "."))
                 except Exception as e:
                     self.log(
-                        f"Error when getting the value : the text can not be converted to float {current_text if current_text else 'None' }."
+                        f"Error when getting the value : the text can not be converted to float {current_text if current_text else 'None' }: {str(e)}"
                     )
 
                 arbitrage = await self.odds_store.update(
@@ -141,7 +156,7 @@ class Manager:
                             self.plateform,
                         ]
                         self.log(
-                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval"
+                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval : arbitrage opportunity  !"
                         )
                     if not self.browser_manager.processing:
                         await self.browser_manager.SubmitOpportunity(
@@ -153,11 +168,12 @@ class Manager:
                         self.plateform,
                     ]
                     self.log(
-                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval"
+                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval : No arbitrage ! "
                     )
 
                 previous_text = current_text
             except Exception as e:
+                print(str(e))
                 self.log(
                     f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {str(e)}"
                 )
@@ -191,10 +207,10 @@ class Manager:
         # TODO if pari suspendu exemple bc = need to click on button Fermer
 
         try:
-            count = await asyncio.wait_for(locator.count(), timeout=1)  # seconds
+            count = await asyncio.wait_for(locator.count(), timeout=0.5)  # seconds
         except Exception as e:
             self.log(
-                f"{name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e} "
+                f"{name}  does not exist  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
             )
             await self.odds_store.update(
                 matched_opponents,
@@ -205,10 +221,12 @@ class Manager:
             )
             return False
         try:
-            is_visible = await asyncio.wait_for(locator.is_visible(), timeout=1)
+            is_visible = await asyncio.wait_for(
+                locator.is_visible(timeout=500), timeout=1
+            )
         except Exception as e:
             self.log(
-                f"{name}  is not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
+                f"{name}  is not visible  | odd : {matched_opponents}:{bet_name }:{odd_identifier}"
             )
             await self.odds_store.update(
                 matched_opponents,
@@ -220,10 +238,12 @@ class Manager:
             return False
 
         try:
-            is_enabled = await asyncio.wait_for(locator.is_enabled(), timeout=1)
+            is_enabled = await asyncio.wait_for(
+                locator.is_enabled(timeout=500), timeout=1
+            )
         except Exception as e:
             self.log(
-                f"{name}  is not enabled  | odd : {matched_opponents}:{bet_name }:{odd_identifier}  {e}"
+                f"{name}  is not enabled  | odd : {matched_opponents}:{bet_name }:{odd_identifier} "
             )
             await self.odds_store.update(
                 matched_opponents,
@@ -234,24 +254,26 @@ class Manager:
             )
             return False
 
-        # # TODO need to fix for nb
-        # box = await locator.bounding_box()
+        # TODO need to fix for ub
+        if self.plateform in ["ps", "wm", "bc", "bw", "nb"]:
+            box = await locator.bounding_box()
 
-        # if (
-        #     not box or box["width"] == 0 or box["height"] == 0
-        # ) and self.plateform != "ub":
-        #     self.log(
-        #         f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier} "
-        #     )
-        #     await self.odds_store.update(
-        #         matched_opponents,
-        #         bet_name,
-        #         int(odd_identifier),
-        #         1,
-        #         self.plateform,
-        #     )
-        #     return False
+            if not box or box["width"] == 0 or box["height"] == 0:
+                self.log(
+                    f"{name}  bounding box is hidden by another layer    | odd : {matched_opponents}:{bet_name }:{odd_identifier} "
+                )
+                await self.odds_store.update(
+                    matched_opponents,
+                    bet_name,
+                    int(odd_identifier),
+                    1,
+                    self.plateform,
+                )
+                return False
 
+            return True
+
+        # all tests passed
         return True
 
     async def monitor_match(self, matched_opponents, page):
@@ -276,14 +298,13 @@ class Manager:
                         self.browser_manager.match_ended[matched_opponents] = True
                 except Exception as e:
                     self.log(
-                        f"Elapsed time unavailable for {matched_opponents}: match not started."
+                        f"Elapsed time unavailable for {matched_opponents}: match not started or break time."
                     )
 
             if self.browser_manager.match_ended[matched_opponents]:
                 for t in self.monitors[matched_opponents]:
                     t.cancel()
                     await t
-                    self.log("Task Canceled due to match termination")
-                await page.close()
+                    self.log("Task Canceled due to match termination or bet Execution")
 
             await asyncio.sleep(60)

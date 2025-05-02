@@ -156,10 +156,10 @@ class Scraper:
             # ("football", "laliga"): ["villarreal_espanyol"],
             # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
             # ("football", "ligue-1-mcdonalds"): ["lyon_rennes"],
-            # ("football", "premier-league"): ["newcastle_ipswich"],
+            ("football", "premier-league"): ["nottingham-f_brentford"],
             # ("football", "d1-colombie"): ["fortaleza-fc_indep-medellin"],
             # ("football", "d1-argentine"): ["ca-platense_ca-talleres"],
-            ("football", "champions-league"): ["fc-barcelone_inter-milan"],
+            # ("football", "champions-league"): ["fc-barcelone_inter-milan"],
             # ("football", "d1-lettonie"): ["fk-tukums-2000_bfc-daugavpils"],
             # ("football", "afc-champions-league"): ["al-nassr_kawasakifront"],
         }

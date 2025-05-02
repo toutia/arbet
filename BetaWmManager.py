@@ -223,18 +223,16 @@ class WmManager(Manager):
             # delete_button = main_div.locator("svg").nth(0)
             # await delete_button.click()
             # click on odd
-            await self.locators[matched_opponents][bet_name][odd_identifier].click(
-                timeout=100
-            )
+            await self.locators[matched_opponents][bet_name][odd_identifier].click()
 
             # fill stake
 
             currency_input = main_div.locator("input").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=1000)
+            await currency_input.click()
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
-            await currency_input.fill(stake, timeout=100)
+            await currency_input.fill(stake)
 
             bet_button = main_div.locator("button")
 
@@ -255,13 +253,15 @@ class WmManager(Manager):
                 self.log(
                     f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
                 )
-                if "Accepter les changements" in await bet_button.inner_text():
-                    await bet_button.click(timeout=100)
-                await bet_button.click(timeout=100)
 
-                await page.get_by_role(
-                    "button", name=re.compile("fermer", re.IGNORECASE)
-                ).click()
+                if self.browser_manager.place_bets:
+                    if "Accepter les changements" in await bet_button.inner_text():
+                        await bet_button.click()
+                    await bet_button.click()
+
+                    await page.get_by_role(
+                        "button", name=re.compile("fermer", re.IGNORECASE)
+                    ).click()
                 self.log(
                     f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
                 )

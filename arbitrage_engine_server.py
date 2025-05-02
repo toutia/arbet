@@ -53,6 +53,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.pick_interval = 0.3
         self.normal_interval = 1
         self.match_ended = defaultdict(bool)
+        self.place_bets = False
         with open("config.json") as f:
             self.credentials = json.load(f)
 
@@ -174,9 +175,9 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         if inv_sum < 1 and ok and self.executed_opportunities < self.max_executed:
             self.log(f"  💰 Arbitrage Opportunity ACCEPTED : {inv_sum } ! 🚀")
             stakes, profits = compute_arbitrage_stakes(odds, total_stake_euro=10)
-            self.log("Odds :", odds)
-            self.log("Stakes (euros):", stakes)
-            self.log("Profit per outcome (euros):", profits)
+            self.log(f"Odds : {odds}")
+            self.log(f"Stakes (euros): {stakes}")
+            self.log(f"Profit per outcome (euros): {profits}")
 
             # placing bet logic
             sorted_outcomes = sorted(
@@ -199,11 +200,11 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
             statuses = []
             for result in results:
                 if isinstance(result, Exception):
-                    self.log("Error during bet:", result)
+                    self.log(f"Error during bet execution: {result}")
                     statuses.append(False)
                 else:
                     status, msg = result
-                    self.log(status, msg)
+                    self.log(f"Status of bet execution : {status}| message :  {msg}")
                     statuses.append(status)
 
             if all(statuses):
