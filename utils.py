@@ -1,27 +1,43 @@
 import json
-from fuzzywuzzy import fuzz
+
 import random
 import asyncio
 import os
 from playwright.sync_api import TimeoutError
 
 
-def get_similar_key(target, data_dict, threshold=60):
-    best_match = target
-    best_score = 0
+from rapidfuzz import process, fuzz
 
-    for key in data_dict.keys():
-        score = fuzz.ratio(target.lower(), key.lower())
-        if score > best_score:
-            best_score = score
-            best_match = key
+import re
 
-    # if best_score >= threshold:
-    #     return best_match
-    # else:
 
-    #     return target
-    return best_match
+def word_overlap_score(target, key):
+    # Split strings by underscores and hyphens
+    target_words = set(re.split(r"[-_]", target.lower()))
+    key_words = set(re.split(r"[-_]", key.lower()))
+
+    # Calculate the overlap
+    overlap = target_words.intersection(key_words)
+
+    # Return the ratio of overlapping words to the total number of words in the larger set
+    return len(overlap) / max(len(target_words), len(key_words)) * 100  # Scale to pe
+
+
+def get_similar_key(target, data_dict, threshold=70):
+    keys = list(data_dict.keys())
+
+    result = process.extractOne(target, keys, scorer=fuzz.token_sort_ratio)
+
+    if result is not None:
+        match, score, _ = result
+        if score >= threshold:
+            return match
+        else:
+            score = score + word_overlap_score(target, match)
+            if score >= threshold:
+                return match
+
+    return target
 
 
 def safe_round(stake):
@@ -61,7 +77,7 @@ async def human_like_mouse_move(page, locator, start_pos=None):
     await locator.wait_for(state="visible")
 
     box = await locator.bounding_box()
-    print(box)
+    # print(box)
     if not box:
         print("Could not get bounding box.")
         return None
@@ -87,7 +103,7 @@ async def human_like_mouse_move(page, locator, start_pos=None):
         jitter_y = random.uniform(-3, 3)
         move_x = start_x + (dest_x - start_x) * t + jitter_x
         move_y = start_y + (dest_y - start_y) * t + jitter_y
-        print(f"Moving to: {move_x}, {move_y}")
+        # print(f"Moving to: {move_x}, {move_y}")
         await page.mouse.move(move_x, move_y)
 
         await asyncio.sleep(random.uniform(0.01, 0.05))
@@ -169,8 +185,10 @@ async def bw_connect(page, credentials):
             await type_like_human(page, credentials["email"])
 
         password = page.locator("div#password input")
-        last_pos = await human_like_mouse_move(page, password, start_pos=last_pos)
-        await page.mouse.click(last_pos[0], last_pos[1])
+        # last_pos = await human_like_mouse_move(page, password, start_pos=last_pos)
+        # await page.mouse.click(last_pos[0], last_pos[1])
+
+        await password.click()
 
         await asyncio.sleep(random.uniform(0.1, 4.3))
         # await password.fill(credentials["password"])
@@ -180,7 +198,7 @@ async def bw_connect(page, credentials):
 
         await page.keyboard.press("Enter")
 
-        await asyncio.sleep(random.uniform(0.1, 4.3))
+        await asyncio.sleep(random.uniform(2, 6))
 
     cookies = await page.context.cookies([page.url])
     print("BW Writing cookies to file ")
@@ -229,7 +247,7 @@ async def ps_connect(page, credentials):
             await page.get_by_text("Non, merci").click(timeout=3000)
             await page.get_by_role("button", name="Continuer").click(timeout=1000)
         except Exception as e:
-            print(e)
+            pass
 
     cookies = await page.context.cookies([page.url])
     print("PS Writing cookies to file ")

@@ -95,6 +95,7 @@ class PsManager(Manager):
                 opponents = self.get_opponents(new_page)
                 # self.matches[opponents] = new_page
                 matched_opponents = get_similar_key(opponents, self.odds_store.data)
+                self.log(f"{opponents} mapped to {matched_opponents}")
                 if matched_opponents in matches:
 
                     self.pages[matched_opponents] = new_page

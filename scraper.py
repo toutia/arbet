@@ -155,8 +155,8 @@ class Scraper:
         self.leagues = {
             # ("football", "laliga"): ["villarreal_espanyol"],
             # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
-            # ("football", "ligue-1-mcdonalds"): ["lyon_rennes"],
-            ("football", "premier-league"): ["nottingham-f_brentford"],
+            ("football", "ligue-1-mcdonalds"): ["lille_marseille"],
+            # ("football", "premier-league"): ["nottingham-f_brentford"],
             # ("football", "d1-colombie"): ["fortaleza-fc_indep-medellin"],
             # ("football", "d1-argentine"): ["ca-platense_ca-talleres"],
             # ("football", "champions-league"): ["fc-barcelone_inter-milan"],
@@ -170,6 +170,11 @@ class Scraper:
             ("grpc.max_send_message_length", 50 * 1024 * 1024),
             ("grpc.max_receive_message_length", 50 * 1024 * 1024),
         ]
+        for (sport, league), matches in self.leagues.items():
+            for match in matches:
+                print(
+                    f"🔍 Scraper activé pour [{sport} | {league}] → Match : {match.replace('_', ' vs ')}"
+                )
         with grpc.insecure_channel("localhost:50052", options=options) as channel:
             stub = browser_service_pb2_grpc.BrowserServiceStub(channel)
 
