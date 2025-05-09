@@ -46,7 +46,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.balances = defaultdict(float)
         self.check_match = {}
         self.executed_opportunities = 0
-        self.max_executed = 1
+        self.max_executed = 20
         self.check_interval = defaultdict(list)
         self.lock = asyncio.Lock()  # Use asyncio lock for async safety
         self.processing = False
@@ -54,6 +54,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         self.normal_interval = 1
         self.match_ended = defaultdict(bool)
         self.place_bets = False
+        self.readiness_flags = {}
         with open("config.json") as f:
             self.credentials = json.load(f)
 
@@ -192,7 +193,8 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                     opponents, bet_name, odd_identifier, stake
                 )
                 tasks.append(task)
-
+            for i in range(len(tasks)):
+                self.readiness_flags[i] = ""
             # Run them all concurrently and wait for results
             results = await asyncio.gather(*tasks, return_exceptions=True)
 

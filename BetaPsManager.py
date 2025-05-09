@@ -145,58 +145,86 @@ class PsManager(Manager):
             )
             # clean
             page = self.pages[matched_opponents]
-            # delete_all = page.locator("span.icon-psel-bin").nth(0)
-            # await delete_all.click()
+            delete_all = page.locator("span.icon-psel-bin").nth(0)
+            await delete_all.click()
             # click on odd
-            await self.locators[matched_opponents][bet_name][odd_identifier].click()
+            await self.locators[matched_opponents][bet_name][odd_identifier].click(
+                timeout=1000, force=True
+            )
 
             # fill stake
             currency_input = page.locator("input[placeholder='Mise']").nth(0)
             stake = str(stake).replace(".", ",")
 
-            await currency_input.type(stake, delay=20)
+            await currency_input.type(stake, delay=20, timeout=1000)
             await page.keyboard.press("Tab")
 
             bet_button = page.locator("button.wcart-toBetButton")
 
-            data = self.odds_store.data[matched_opponents][bet_name]
-            inv_sum = 0
-            odds = []
-            concerned = False
-            for outcome_name, outcome in data.outcomes.items():
-                odd = outcome.odd
-                platform = outcome.platform
-                inv_sum += 1 / odd
-                odds.append(odd)
-                if platform == self.plateform and outcome_name == odd_identifier:
-                    concerned = True
+            duration = 0
+            while True:
+                # check that the opportunity still exists then click on the button TODO click two times ??
+                data = self.odds_store.data[matched_opponents][bet_name]
+                inv_sum = 0
+                odds = []
+                concerned = False
+                for outcome_name, outcome in data.outcomes.items():
+                    odd = outcome.odd
+                    platform = outcome.platform
+                    inv_sum += 1 / odd
+                    odds.append(odd)
+                    if platform == self.plateform and outcome_name == odd_identifier:
+                        concerned = True
 
-            if inv_sum < 1 and concerned:
-                self.log(
-                    f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
-                )
-                if self.browser_manager.place_bets:
-                    await bet_button.click()
+                if (
+                    inv_sum < 1
+                    and concerned
+                    and await self.check_availability(
+                        bet_button,
+                        matched_opponents,
+                        bet_name,
+                        odd_identifier,
+                        name="bet button",
+                    )
+                ):
+                    self.log(
+                        f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
+                    )
+                    self.browser_manager.readiness_flags[odd_identifier] = True
+                else:
+                    self.browser_manager.readiness_flags[odd_identifier] = False
+                    self.log(
+                        f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds} or the odd button is not clickable!"
+                    )
+                    return (
+                        False,
+                        f"{self.plateform}: opportunity not kept ",
+                    )
 
-                    await page.get_by_role(
-                        "button", name=re.compile("fermer", re.IGNORECASE)
-                    ).click()
+                flags = self.browser_manager.readiness_flags.values()
+                all_responded = all(f != "" for f in flags)
+                all_ready = all(list(flags))
+                if all_responded and all_ready:
+                    if self.browser_manager.place_bets:
+                        await bet_button.click()
 
-                self.log(
-                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
-                )
-                return (
-                    True,
-                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
-                )
-            else:
-                self.log(
-                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds}!"
-                )
-                return (
-                    False,
-                    f"{self.plateform}: every thing available but opportunity not kept ",
-                )
+                        await page.get_by_role(
+                            "button", name=re.compile("fermer", re.IGNORECASE)
+                        ).click()
+                    self.log(
+                        f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
+                    )
+                    return (
+                        True,
+                        f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                    )
+                await asyncio.sleep(0.2)
+                duration += 0.2
+                if duration > 2:
+                    return (
+                        False,
+                        f"{self.plateform}: other bet executers didn't get ready quickly {self.browser_manager.readiness_flags}",
+                    )
 
         except Exception as e:
             self.log(f"Error when executing bet: {e}")

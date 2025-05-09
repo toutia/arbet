@@ -27,7 +27,7 @@ def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
         buttons = page.locator(
-            "//ms-option-panel[//span[@class='market-name' and normalize-space(text())='Résultat du match'] ]"
+            "//ms-option-panel[//span[@class='market-name' and normalize-space(text())='Vainqueur 1 2'] ]"
         ).first.locator("div.value.option-value")
         for i in range(2):
             locators.append(buttons.nth(i))

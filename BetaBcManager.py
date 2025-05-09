@@ -164,63 +164,89 @@ class BcManager(Manager):
             )
             page = self.pages[matched_opponents]
             main_div = page.locator("div.progressiveBettingSlip")
+            text = await main_div.locator(
+                "div.progressiveBettingSlip_headerTitle"
+            ).inner_text()
+            selections_number = int(text.split()[0])
+            if selections_number > 0:
+                more = main_div.locator("span.icon_more").nth(0)
+                await more.click()
+                trash = main_div.locator("span.icon_trash").nth(0)
+                await trash.click()
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click()
+            await odd_locator.click(timeout=1000, force=True)
             # in order for trash to appear
-
-            # text = await main_div.locator(
-            #     "div.progressiveBettingSlip_headerTitle"
-            # ).inner_text()
-            # selections_number = int(text.split()[0])
-            # if selections_number > 0:
-            #     more = main_div.locator("span.icon_more").nth(0)
-            #     await more.click()
-            #     trash = main_div.locator("span.icon_trash").nth(0)
-            #     await trash.click()
 
             # fill stake
             currency_input = main_div.locator("input[name='stakeField']").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.fill(stake)
+            await currency_input.fill(stake, timeout=1000)
 
             bet_button = main_div.locator("button[id='betBtn']")
 
-            data = self.odds_store.data[matched_opponents][bet_name]
-            inv_sum = 0
-            odds = []
-            concerned = False
-            for outcome_name, outcome in data.outcomes.items():
-                odd = outcome.odd
-                platform = outcome.platform
-                inv_sum += 1 / odd
-                odds.append(odd)
-                if platform == self.plateform and outcome_name == odd_identifier:
-                    concerned = True
+            duration = 0
+            while True:
+                # check that the opportunity still exists then click on the button TODO click two times ??
+                data = self.odds_store.data[matched_opponents][bet_name]
+                inv_sum = 0
+                odds = []
+                concerned = False
+                for outcome_name, outcome in data.outcomes.items():
+                    odd = outcome.odd
+                    platform = outcome.platform
+                    inv_sum += 1 / odd
+                    odds.append(odd)
+                    if platform == self.plateform and outcome_name == odd_identifier:
+                        concerned = True
 
-            if inv_sum < 1 and concerned:
-                self.log(
-                    f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
-                )
-                if self.browser_manager.place_bets:
-                    await bet_button.click()
-                    await page.get_by_role(
-                        "button", name=re.compile("fermer", re.IGNORECASE)
-                    ).click()
-                self.log(
-                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
-                )
-                return (
-                    True,
-                    f"{self.plateform}: every thing available , opportunity kept and bet executed",
-                )
-            else:
-                self.log(
-                    f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds}!"
-                )
-                return (
-                    False,
-                    f"{self.plateform}: every thing available but opportunity not kept ",
-                )
+                if (
+                    inv_sum < 1
+                    and concerned
+                    and await self.check_availability(
+                        bet_button,
+                        matched_opponents,
+                        bet_name,
+                        odd_identifier,
+                        name="bet button",
+                    )
+                ):
+                    self.log(
+                        f"{matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet button is available and ready to be clicked "
+                    )
+                    self.browser_manager.readiness_flags[odd_identifier] = True
+                else:
+                    self.browser_manager.readiness_flags[odd_identifier] = False
+                    self.log(
+                        f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  The odds changed New odds {odds} or the odd button is not clickable!"
+                    )
+                    return (
+                        False,
+                        f"{self.plateform}: opportunity not kept ",
+                    )
+
+                flags = self.browser_manager.readiness_flags.values()
+                all_responded = all(f != "" for f in flags)
+                all_ready = all(list(flags))
+                if all_responded and all_ready:
+                    if self.browser_manager.place_bets:
+                        await bet_button.click()
+                        await page.get_by_role(
+                            "button", name=re.compile("fermer", re.IGNORECASE)
+                        ).click()
+                    self.log(
+                        f" {matched_opponents}  {bet_name}  {odd_identifier}  {stake}  Bet executed !"
+                    )
+                    return (
+                        True,
+                        f"{self.plateform}: every thing available , opportunity kept and bet executed",
+                    )
+                await asyncio.sleep(0.2)
+                duration += 0.2
+                if duration > 2:
+                    return (
+                        False,
+                        f"{self.plateform}: other bet executers didn't get ready quickly {self.browser_manager.readiness_flags}",
+                    )
 
         except Exception as e:
             self.log(f"Error when executing bet: {e}")

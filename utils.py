@@ -18,9 +18,24 @@ def word_overlap_score(target, key):
 
     # Calculate the overlap
     overlap = target_words.intersection(key_words)
+    # handle the case where some key words are only part of target words
+    partial_overlap = 0
+    for w in key_words:
+        if any(w in w1 for w1 in target_words):
+            partial_overlap += len(w)
+    for w in target_words:
+        if any(w in w1 for w1 in key_words):
+            partial_overlap += len(w)
 
     # Return the ratio of overlapping words to the total number of words in the larger set
-    return len(overlap) / max(len(target_words), len(key_words)) * 100  # Scale to pe
+    # print(
+    #     len(overlap) / max(len(target_words), len(key_words)) * 100
+    #     + partial_overlap * 2
+    # )
+    return (
+        len(overlap) / max(len(target_words), len(key_words)) * 100
+        + partial_overlap * 5
+    )  # Scale to pe
 
 
 def get_similar_key(target, data_dict, threshold=70):
@@ -34,6 +49,7 @@ def get_similar_key(target, data_dict, threshold=70):
             return match
         else:
             score = score + word_overlap_score(target, match)
+
             if score >= threshold:
                 return match
 
@@ -163,7 +179,7 @@ async def bw_connect(page, credentials):
     balance = page.locator("div.user-balance").first
     try:
 
-        await balance.wait_for(state="visible", timeout=5000)
+        await balance.wait_for(state="visible", timeout=10000)
 
     except TimeoutError as e:
 

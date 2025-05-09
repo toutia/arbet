@@ -27,7 +27,7 @@ def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
         buttons = page.locator(
-            "//div[@class='psel-market-card' and .//span[@class='psel-title-market__label' and (normalize-space(text())='1 N 2 - 90 Mins' or normalize-space(text())='1 N 2 - Live 90 Mins')] ]"
+            "//div[@class='psel-market-card' and .//span[@class='psel-title-market__label' and (normalize-space(text())='Face à Face - Match' or normalize-space(text())='Face à Face - Live Match')] ]"
         ).first.get_by_role("button")
         for i in range(1, 3):
             locators.append(buttons.nth(i))

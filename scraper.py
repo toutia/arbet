@@ -105,6 +105,14 @@ class Scraper:
                     "pi": "https://www.pinnacle.com/fr/soccer/uefa-champions-league/matchups/#all",
                     "nb": "https://www.netbet.fr/football/ligue-des-champions/ligue-des-champions",
                 },
+                "europa-league": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/coupes-d-europe/europa-league",
+                    "wm": "https://www.winamax.fr/paris-sportifs/sports/1/800000542/10909",
+                    "bc": "https://www.betclic.fr/football-sfootball/ligue-europa-c3453",
+                    "ub": "https://www.unibet.fr/sport/football/europe/ligue-europa",
+                    "bw": "https://sports.bwin.fr/fr/sports/football-4/paris-sportifs/europe-7/europa-league-0:5",
+                    "nb": "https://www.netbet.fr/football/ligue-europa/ligue-europa",
+                },
                 "afc-champions-league": {
                     "ps": "https://www.enligne.parionssport.fdj.fr/paris-football/asie/afc-champions-league",
                     "wm": "https://www.winamax.fr/paris-sportifs/sports/1/4/10172",
@@ -149,19 +157,29 @@ class Scraper:
                     "ub": "https://www.unibet.fr/sport/tennis/atp/atp-1000-monte-carlo",
                     "bw": "https://sports.bwin.fr/fr/sports/tennis-5/paris-sportifs/atp-6/atp-monte-carlo-mon-terre-12675",
                     "nb": "https://www.netbet.fr/tennis/atp/monte-carlo-monaco",
-                }
+                },
+                "live": {
+                    "ps": "https://www.enligne.parionssport.fdj.fr/paris-en-direct",
+                    "wm": "https://www.winamax.fr/paris-sportifs/live",
+                    "bc": "https://www.betclic.fr/live",
+                    "ub": "https://www.unibet.fr/live",
+                    "bw": "https://sports.bwin.fr/fr/sports/en-direct/tennis-5",
+                    "nb": "https://www.netbet.fr/paris-en-direct",
+                },
             },
         }
         self.leagues = {
             # ("football", "laliga"): ["villarreal_espanyol"],
             # ("football", "d1-japon"): ["avispa-fukuoka_okayama"],
-            ("football", "ligue-1-mcdonalds"): ["lille_marseille"],
+            # ("football", "ligue-1-mcdonalds"): ["lille_marseille"],
             # ("football", "premier-league"): ["nottingham-f_brentford"],
             # ("football", "d1-colombie"): ["fortaleza-fc_indep-medellin"],
             # ("football", "d1-argentine"): ["ca-platense_ca-talleres"],
             # ("football", "champions-league"): ["fc-barcelone_inter-milan"],
             # ("football", "d1-lettonie"): ["fk-tukums-2000_bfc-daugavpils"],
             # ("football", "afc-champions-league"): ["al-nassr_kawasakifront"],
+            ("football", "laliga"): ["las-palmas_rayo-vallecano"],
+            # ("tennis", "live"): ["m-barrios-vera_j-munar"],
         }
 
     async def get_bets(self):
@@ -173,7 +191,7 @@ class Scraper:
         for (sport, league), matches in self.leagues.items():
             for match in matches:
                 print(
-                    f"🔍 Scraper activé pour [{sport} | {league}] → Match : {match.replace('_', ' vs ')}"
+                    f"🔍 Scraper activated for [{sport} | {league}] → Match : {match.replace('_', ' vs ')}"
                 )
         with grpc.insecure_channel("localhost:50052", options=options) as channel:
             stub = browser_service_pb2_grpc.BrowserServiceStub(channel)

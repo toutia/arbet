@@ -28,7 +28,7 @@ def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
         buttons = page.locator(
-            "//div[@role='grid']/div/div[1][//span[1]/div[normalize-space(text())='Résultat']]//span"
+            "//div[@role='grid']/div/div[1][//span[1]/div[normalize-space(text())='Vainqueur']]//span"
         )
         for i in range(1, 3):
             locators.append(buttons.nth(i))

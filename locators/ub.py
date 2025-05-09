@@ -27,7 +27,7 @@ def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
         buttons = page.locator(
-            "//section[@class='marketcard' and .//span[@class='marketname' and normalize-space(text())='Résultat du match'] ]"
+            "//section[@class='marketcard' and .//span[@class='marketname' and normalize-space(text())='Vainqueur du match'] ]"
         ).first.locator("div.oddbox-value")
         for i in range(2):
             locators.append(buttons.nth(i))

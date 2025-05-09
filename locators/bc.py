@@ -28,7 +28,7 @@ def get_1n2_tennis(sport, page, bet_type):
     locators = []
     try:
         buttons = page.locator(
-            "sports-markets-single-market[//h2[1][normalize-space(text())='Résultat du match (tps rég.)']]"
+            'sports-markets-single-market:has(h2:has-text("Vainqueur du match"))'
         ).first.locator("button.is-odd")
         for i in range(2):
             locators.append(buttons.nth(i).locator("span.btn_label").nth(1))
