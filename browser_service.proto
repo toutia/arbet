@@ -3,27 +3,32 @@ syntax = "proto3";
 package browser;
 
 service BrowserService {
-    rpc StartBrowser(Empty) returns (Response);
-    rpc GetBets(Command) returns (Response);
-    rpc PlaceCombined(Command) returns (Response);
+    rpc StartBrowser(PlatformsFilter) returns (Response);
+    rpc MonitorMatches(Command) returns (Response);
     rpc ShutdownBrowser(Empty) returns (Response);
-    rpc SubmitOpportunity(Opportunity) returns (Response);
 }
 
-message Command {
-    string plateform = 1;
+message MatchesFilter {
+    string platform = 1;
     string link= 2;
     repeated string matches= 3 ;
     string sport = 4;
 }
-message Opportunity{
-    string opponents = 1; 
-    string bet_name = 2; 
+message PlatformsFilter {
+    repeated string platforms= 1;
+}
+
+message Command {
+    repeated MatchesFilter filters = 1;
+    bool execute_arbitrage= 2;
+    bool execute_bets = 3;
 }
 
 message Response {
     string status = 1;
     string message = 2;
 }
+
+
 
 message Empty {}

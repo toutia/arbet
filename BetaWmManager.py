@@ -1,6 +1,6 @@
 import asyncio
 from collections import defaultdict
-import re
+import regex
 from datetime import datetime, timedelta
 import time
 from BetaManager import Manager
@@ -35,11 +35,41 @@ class WmManager(Manager):
             # If not found within 3 seconds, just continue
             pass
 
-    async def get_opponents(self, page):
-        await asyncio.sleep(3)
-        page_title = await page.title()
-        text = "_".join(page_title.split("|")[0].split("-")).strip().lower()
-        return re.sub(r"\s+", "", text)
+    async def wait_for_title_stabilization(self, page, timeout=3):
+        previous_title = await page.title()
+        stable_time = 0
+        interval = 0.2  # How often to check (in seconds)
+
+        for _ in range(int(timeout / interval)):
+            await asyncio.sleep(interval)
+            current_title = await page.title()
+            if current_title != previous_title:
+                return  # Title is stable
+
+    async def get_match_info(self, e):
+        odd_buttons = e.locator("div[data-testid^='odd-button']")
+
+        # can have 3 buttons in the middle for draw
+        first_text = await odd_buttons.first.inner_text()
+
+        text_only = [
+            line
+            for line in first_text.splitlines()
+            if regex.search(r"\p{L}", line, regex.UNICODE)
+        ]
+
+        first = text_only[0]
+
+        second_text = await odd_buttons.last.inner_text()
+
+        text_only = [
+            line
+            for line in second_text.splitlines()
+            if regex.search(r"\p{L}", line, regex.UNICODE)
+        ]
+
+        second = text_only[0]
+        return first, second
 
     def is_less_than(self, n_hours, day_str="", time_str=""):
 
@@ -157,18 +187,26 @@ class WmManager(Manager):
         self.log(
             f"Got  {  len(match_locators) if match_locators else 0  } matches in {link} : looking for {matches}"
         )
+        # filter matches here  to get opponents pay attention to live or not
+
         for e in match_locators:
+            matched_opponents = ""
+            try:
+                first, second = await self.get_match_info(e)
+                matched_opponents = get_similar_key(
+                    f"{first}_{second}", self.odds_store.data
+                )
+                self.log(f"{first}_{second} mapped to {matched_opponents}")
+            except Exception as e:
+                self.log(e)
+            if matched_opponents in matches:
 
-            async with self.context.expect_page() as new_page_info:
+                async with self.context.expect_page() as new_page_info:
 
-                await e.click(modifiers=["Control"])
-                new_page = await new_page_info.value
-                await new_page.wait_for_load_state("load")
-                await self.close_pop_up(new_page)
-                opponents = await self.get_opponents(new_page)
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                self.log(f"{opponents} mapped to {matched_opponents}")
-                if matched_opponents in matches:
+                    await e.click(modifiers=["Control"])
+                    new_page = await new_page_info.value
+                    await new_page.wait_for_load_state("load")
+
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -207,8 +245,7 @@ class WmManager(Manager):
                     found += 1
                     if found == len(matches):
                         break
-                else:
-                    await new_page.close()
+
         await page.close()
 
     # @profile

@@ -28,7 +28,7 @@ class OddsStore:
 
         # update logic
 
-        if opponents not in self.data:
+        if opponents not in self.data or self.data[opponents] == {}:
             self.data[opponents][bet_name] = MatchOdds()
         bet = self.data[opponents][bet_name]
         current = bet.outcomes.get(odd_identifier, None)

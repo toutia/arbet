@@ -95,9 +95,6 @@ class Manager:
         # initialy available
         available = True
         while True:
-            check_interval, platform = self.browser_manager.check_interval[
-                matched_opponents
-            ]
 
             try:
                 # is my value available ?
@@ -110,24 +107,7 @@ class Manager:
                 )
 
                 if not available:
-                    if check_interval != pick_interval:
-                        self.browser_manager.check_interval[matched_opponents] = [
-                            pick_interval,
-                            self.plateform,
-                        ]
-                        self.log(
-                            f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval : Odd not available !"
-                        )
                     continue
-                elif check_interval != normal_interval and platform == self.plateform:
-
-                    self.browser_manager.check_interval[matched_opponents] = [
-                        normal_interval,
-                        self.plateform,
-                    ]
-                    self.log(
-                        f" [{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval : Odd available !"
-                    )
 
                 current_text = await locator.inner_text()
                 if current_text != previous_text:
@@ -150,39 +130,18 @@ class Manager:
                     self.plateform,
                 )
                 if arbitrage:
-                    if check_interval != pick_interval:
-                        self.browser_manager.check_interval[matched_opponents] = [
-                            pick_interval,
-                            self.plateform,
-                        ]
-                        self.log(
-                            f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from normal_interval to pick_interval : arbitrage opportunity  !"
-                        )
                     if not self.browser_manager.processing:
                         await self.browser_manager.SubmitOpportunity(
                             matched_opponents, bet_name
                         )
-                elif check_interval != normal_interval and platform == self.plateform:
-                    self.browser_manager.check_interval[matched_opponents] = [
-                        normal_interval,
-                        self.plateform,
-                    ]
-                    self.log(
-                        f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Changed check interval from pick_interval to normal_interval : No arbitrage ! "
-                    )
 
                 previous_text = current_text
+                await asyncio.sleep(pick_interval)
             except Exception as e:
                 print(str(e))
                 self.log(
                     f"Unexpected error in background task monitoring  {matched_opponents} | bet : {bet_name}  |odd : {odd_identifier} : {str(e)}"
                 )
-            # if check_interval == pick_interval:
-            #     self.log(
-            #         f"[{matched_opponents}] [{bet_name}] [{odd_identifier}] Checking again in pick_interval seconds "
-            #     )
-
-            await asyncio.sleep(check_interval)
 
     def fire_and_log(self, coro):
         async def wrapper():
