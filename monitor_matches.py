@@ -18,8 +18,8 @@ def filter_paths(nested_dict, paths):
     return {tuple(path): get_value_from_path(nested_dict, path) for path in paths}
 
 
-# platforms = ["ps", "wm", "bc", "bw", "ub", "nb", "fb"]
-platforms = ["ps", "wm"]
+platforms = ["ps", "wm", "bc", "bw", "ub", "nb", "fb"]
+platforms = ["ps", "wm", "bc", "bw", "ub", "nb"]
 with open("paths.json", "r") as f:
     paths = json.load(f)
 leagues = {
@@ -40,7 +40,8 @@ leagues = {
     # ]
     # ("football", "ligue-1-mcdonalds"): ["marseille_rennes"],
     # ("football", "d1-paraguay"): ["guarani_cerro-porteno"],
-    ("tennis", "live"): ["j-paolini_j-ostapenko"],
+    # ("tennis", "live"): ["l-musetti_d-medvedev"],
+    ("football", "laliga"): ["valladolid_gerone"],
 }
 
 

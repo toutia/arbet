@@ -4,6 +4,8 @@ import re
 import time
 import asyncio
 
+import regex
+
 from BetaManager import Manager
 from utils import get_similar_key, type_like_human
 
@@ -90,6 +92,22 @@ class BcManager(Manager):
             self.log(f"Unable to get balance amount : {e}")
         return 0
 
+    async def get_match_info(self, e):
+        scoreboard = e.locator("scoreboards-scoreboard-global")
+
+        # can have 3 buttons in the middle for draw
+        text = await scoreboard.first.inner_text()
+
+        text_only = [
+            line
+            for line in text.splitlines()
+            if regex.search(r"\p{L}", line, regex.UNICODE)
+        ]
+
+        first = text_only[0]
+        second = text_only[-1]
+        return first, second
+
     async def get_bets(self, link, matches, sport):
 
         page = await self.context.new_page()
@@ -105,15 +123,22 @@ class BcManager(Manager):
         )
         found = 0
         for e in match_locators:
-            async with self.context.expect_page() as new_page_info:
-                await e.click(modifiers=["Control"])
-                new_page = await new_page_info.value
-                await new_page.wait_for_load_state("domcontentloaded")
-                opponents = self.get_opponents(new_page)
-                # self.matches[opponents] = new_page
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                self.log(f"{opponents} mapped to {matched_opponents}")
-                if matched_opponents in matches:
+            matched_opponents = ""
+            try:
+                first, second = await self.get_match_info(e)
+                matched_opponents = get_similar_key(
+                    f"{first}_{second}", self.odds_store.data
+                )
+                self.log(f"{first}_{second} mapped to {matched_opponents}")
+            except Exception as e:
+                self.log(e)
+            if matched_opponents in matches:
+                async with self.context.expect_page() as new_page_info:
+
+                    await e.click(modifiers=["Control"])
+                    new_page = await new_page_info.value
+                    await new_page.wait_for_load_state("domcontentloaded")
+
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -152,8 +177,7 @@ class BcManager(Manager):
                     found += 1
                     if found == len(matches):
                         break
-                else:
-                    await new_page.close()
+
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
@@ -174,13 +198,13 @@ class BcManager(Manager):
                 trash = main_div.locator("span.icon_trash").nth(0)
                 await trash.click()
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=1000, force=True)
+            await odd_locator.click(timeout=2000, force=True)
             # in order for trash to appear
 
             # fill stake
             currency_input = main_div.locator("input[name='stakeField']").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.fill(stake, timeout=1000)
+            await currency_input.fill(stake, timeout=2000)
 
             bet_button = main_div.locator("button[id='betBtn']")
 

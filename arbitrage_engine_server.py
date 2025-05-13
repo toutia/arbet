@@ -1,6 +1,7 @@
 import asyncio
 from datetime import datetime
 import json
+from queue import Queue
 import time
 import grpc
 from collections import defaultdict
@@ -66,6 +67,8 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
         with open("config.json") as f:
             self.credentials = json.load(f)
 
+        self.to_end = Queue()
+
     async def StartBrowser(self, request, context):
         async with self.lock:
             platforms = request.platforms
@@ -118,12 +121,47 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 self.odds_store.data[match] = {}
                 self.check_interval[match] = [self.normal_interval, ""]
 
+    async def handle_ending_matches(self):
+        """
+        closes matches when an arbitrage opportunity is executed successfully or when match is ended
+
+        """
+        # locate elapsed time using page
+
+        while True:
+            # check the queue
+            match = None
+            try:
+                match = self.to_end.get(block=False)
+            except Exception as e:
+                pass
+
+            if match:
+                self.log(f"{match}  Need to be ended")
+                for platform in self.managers:
+                    for t in self.managers[platform].monitors[match]:
+                        t.cancel()
+                        try:
+                            await t
+                        except asyncio.CancelledError as e:
+
+                            self.log(
+                                "Task Canceled due to match termination or arbitrage opportunity execution"
+                            )
+                        except Exception as e:
+                            self.log(str(e))
+                    await self.managers[platform].pages[match].close()
+
+            await asyncio.sleep(60)
+
     async def MonitorMatches(self, request, context):
 
         self.execute_arbitrage = request.execute_arbitrage
         self.execute_bets = request.execute_bets
-        self.log(f" Arbitrage execution : {self.execute_arbitrage}")
-        self.log(f" Combined bets  execution : {self.execute_bets}")
+        emoji = "✅" if self.execute_arbitrage else "❌"
+        self.log(f"{emoji} Arbitrage execution : {self.execute_arbitrage}")
+        emoji = "✅" if self.execute_bets else "❌"
+        self.log(f"{emoji} Combined bets  execution : {self.execute_bets}")
         tasks = []
         async with self.lock:
             for filter in request.filters:
@@ -152,7 +190,9 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
                 #     link, matches, sport
                 # )  # Ensur
                 # await manager.get_bets(e get_bets() is async
+        tasks.append(asyncio.create_task(self.handle_ending_matches()))
         await asyncio.gather(*tasks, return_exceptions=True)
+
         self.odds_store.visualize()
         if self.execute_bets:
             # handle only "ps" for the moment
@@ -269,7 +309,7 @@ class BrowserManager(browser_service_pb2_grpc.BrowserServiceServicer):
 
                 if all(statuses):
                     self.executed_opportunities += 1
-                    self.match_ended[opponents] = True
+                    self.to_end.put(opponents)
             else:
                 self.execute_arbitrage = False
                 self.log(

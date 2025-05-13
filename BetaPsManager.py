@@ -5,6 +5,8 @@ import re
 import time
 import asyncio
 
+import regex
+
 from BetaManager import Manager
 from utils import get_similar_key
 
@@ -32,6 +34,22 @@ class PsManager(Manager):
     def get_opponents(self, page):
 
         return "_".join(page.url.split("/")[-1].split("-vs-")).strip().lower()
+
+    async def get_match_info(self, e):
+        scoreboard = e.locator("div.psel-scoreboard")
+
+        # can have 3 buttons in the middle for draw
+        text = await scoreboard.first.inner_text()
+
+        text_only = [
+            line
+            for line in text.splitlines()
+            if regex.search(r"\p{L}", line, regex.UNICODE)
+        ]
+
+        first = text_only[0]
+        second = text_only[-1]
+        return first, second
 
     def is_less_than(self, n_hours, day_str="", time_str=""):
         # handle live matches exclude for the moment
@@ -88,15 +106,20 @@ class PsManager(Manager):
         )
         found = 0
         for e in match_locators:
-            async with self.context.expect_page() as new_page_info:
-                await e.click(modifiers=["Control"])
-                new_page = await new_page_info.value
-                await new_page.wait_for_load_state("domcontentloaded")
-                opponents = self.get_opponents(new_page)
-                # self.matches[opponents] = new_page
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                self.log(f"{opponents} mapped to {matched_opponents}")
-                if matched_opponents in matches:
+            matched_opponents = ""
+            try:
+                first, second = await self.get_match_info(e)
+                matched_opponents = get_similar_key(
+                    f"{first}_{second}", self.odds_store.data
+                )
+                self.log(f"{first}_{second} mapped to {matched_opponents}")
+            except Exception as e:
+                self.log(e)
+            if matched_opponents in matches:
+                async with self.context.expect_page() as new_page_info:
+                    await e.click(modifiers=["Control"])
+                    new_page = await new_page_info.value
+                    await new_page.wait_for_load_state("domcontentloaded")
 
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
@@ -133,8 +156,6 @@ class PsManager(Manager):
                     if found == len(matches):
                         break
 
-                else:
-                    await new_page.close()
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
@@ -149,14 +170,14 @@ class PsManager(Manager):
             await delete_all.click()
             # click on odd
             await self.locators[matched_opponents][bet_name][odd_identifier].click(
-                timeout=1000, force=True
+                timeout=2000, force=True
             )
 
             # fill stake
             currency_input = page.locator("input[placeholder='Mise']").nth(0)
             stake = str(stake).replace(".", ",")
 
-            await currency_input.type(stake, delay=20, timeout=1000)
+            await currency_input.type(stake, delay=20, timeout=2000)
             await page.keyboard.press("Tab")
 
             bet_button = page.locator("button.wcart-toBetButton")

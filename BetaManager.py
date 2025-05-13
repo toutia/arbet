@@ -58,18 +58,6 @@ class Manager:
                 messages.append(message["data"])  # Store the message data
         return messages
 
-    def should_trigger(self, current_state: bool) -> bool:
-        # Trigger only when going from True -> False
-        if self.available is True and current_state is False:
-            self.available = False
-            return True
-
-        # If recovered, allow future triggers again
-        if current_state is True:
-            self.available = True
-
-        return False
-
     async def monitor_element_changes(
         self, matched_opponents, bet_name, odd_identifier, locator
     ):
@@ -147,11 +135,11 @@ class Manager:
         async def wrapper():
             try:
                 await coro
-            except asyncio.CancelledError:
-                self.log("Background task was cancelled")
-                raise  # important: re-raise so cancellation propagates
+            except asyncio.CancelledError as e:
+                self.log(f"Background task was cancelled {str(e)}")
+                raise
             except Exception as e:
-                self.log(f"Background task exception: {e}")
+                self.log(f"Background task exception: {str(e)}")
 
         task = asyncio.create_task(wrapper())
         return task
@@ -254,16 +242,11 @@ class Manager:
                     match_is_ended = int(text.split("+")[0][:-1]) == 90
                     if match_is_ended:
 
-                        self.browser_manager.match_ended[matched_opponents] = True
+                        self.browser_manager.to_end.put(matched_opponents)
+                        break
                 except Exception as e:
                     self.log(
                         f"Elapsed time unavailable for {matched_opponents}: match not started or break time."
                     )
-
-            if self.browser_manager.match_ended[matched_opponents]:
-                for t in self.monitors[matched_opponents]:
-                    t.cancel()
-                    await t
-                    self.log("Task Canceled due to match termination or bet Execution")
 
             await asyncio.sleep(60)

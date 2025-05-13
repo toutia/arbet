@@ -5,6 +5,8 @@ import random
 import time
 import asyncio
 
+import regex
+
 from BetaManager import Manager
 from utils import get_similar_key, human_like_mouse_move, type_like_human
 import re
@@ -33,6 +35,23 @@ class BwManager(Manager):
 
     async def get_opponents(self, page):
         return "_".join(page.url.split("/")[-1].split("-")[:-1]).strip().lower()
+
+    async def get_match_info(self, e):
+
+        opponents = e.locator("div.participants-pair-game")
+
+        # can have 3 buttons in the middle for draw
+        text = await opponents.first.inner_text()
+
+        text_only = [
+            line
+            for line in text.splitlines()
+            if regex.search(r"\p{L}", line, regex.UNICODE)
+        ]
+
+        first = text_only[0]
+        second = text_only[-1]
+        return first, second
 
     def is_less_than(self, n_hours, day_str="", time_str=""):
 
@@ -113,26 +132,27 @@ class BwManager(Manager):
         )
         found = 0
         for e in match_locators:
-            async with page.expect_navigation():
-                old_url = page.url
-                await e.click()
-                await page.wait_for_function(
-                    "url => window.location.href !== url", arg=old_url
+            matched_opponents = ""
+            try:
+                first, second = await self.get_match_info(e)
+                matched_opponents = get_similar_key(
+                    f"{first}_{second}", self.odds_store.data
                 )
-                match_url = page.url
-                new_page = await self.context.new_page()
-                await new_page.goto(match_url)
-                await page.go_back()
-                await page.wait_for_function(
-                    "url => window.location.href == url", arg=old_url
-                )
-                await new_page.wait_for_load_state("load")
+                self.log(f"{first}_{second} mapped to {matched_opponents}")
+            except Exception as e:
+                self.log(e)
+            if matched_opponents in matches:
+                async with self.context.expect_page() as new_page_info:
+                    old_url = page.url
+                    await e.click()
+                    await page.wait_for_function(
+                        "url => window.location.href !== url", arg=old_url
+                    )
+                    match_url = page.url
+                    new_page = await self.context.new_page()
+                    await new_page.goto(match_url)
+                    await page.go_back()
 
-                opponents = await self.get_opponents(new_page)
-                # self.matches[opponents] = new_page
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                self.log(f"{opponents} mapped to {matched_opponents}")
-                if matched_opponents in matches:
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -171,8 +191,7 @@ class BwManager(Manager):
                     found += 1
                     if found == len(matches):
                         break
-                else:
-                    await new_page.close()
+
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
@@ -196,12 +215,12 @@ class BwManager(Manager):
                 await trash.click()
 
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=1000, force=True)
+            await odd_locator.click(timeout=2000, force=True)
             # fill stake
 
             currency_input = main_div.locator("input.stake-input-value")
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=1000, force=True)
+            await currency_input.click(timeout=2000, force=True)
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
             await currency_input.type(stake, delay=20)

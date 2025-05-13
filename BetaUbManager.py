@@ -33,6 +33,17 @@ class UbManager(Manager):
     async def get_opponents(self, page):
         return "_".join(page.url.split("/")[-1].split("-")[:-1]).strip().lower()
 
+    async def get_match_info(self, e):
+
+        home = e.locator("div.home-team")
+        away = e.locator("div.away-team")
+
+        # can have 3 buttons in the middle for draw
+        first = await home.first.inner_text()
+        second = await away.first.inner_text()
+
+        return first, second
+
     def is_less_than(self, n_hours, day_str="", time_str=""):
 
         # handle live matches exclude for the moment
@@ -101,24 +112,30 @@ class UbManager(Manager):
         )
         found = 0
         for e in match_locators:
-
-            async with page.expect_navigation():
-                old_url = page.url
-                await e.click()
-                await page.wait_for_function(
-                    "url => window.location.href !== url", arg=old_url
+            matched_opponents = ""
+            try:
+                first, second = await self.get_match_info(e)
+                matched_opponents = get_similar_key(
+                    f"{first}_{second}", self.odds_store.data
                 )
-                match_url = page.url
+                self.log(f"{first}_{second} mapped to {matched_opponents}")
+            except Exception as e:
+                self.log(e)
+            if matched_opponents in matches:
+                async with self.context.expect_page() as new_page_info:
 
-                new_page = await self.context.new_page()
-                await new_page.goto(match_url)
-                await page.go_back()
-                await new_page.wait_for_load_state("load")
+                    old_url = page.url
+                    await e.click()
+                    await page.wait_for_function(
+                        "url => window.location.href !== url", arg=old_url
+                    )
+                    match_url = page.url
 
-                opponents = await self.get_opponents(new_page)
-                matched_opponents = get_similar_key(opponents, self.odds_store.data)
-                self.log(f"{opponents} mapped to {matched_opponents}")
-                if matched_opponents in matches:
+                    new_page = await self.context.new_page()
+                    await new_page.goto(match_url)
+                    await page.go_back()
+                    await new_page.wait_for_load_state("load")
+
                     self.pages[matched_opponents] = new_page
                     # to be enhanced
                     for bet_name in self.bets:
@@ -157,8 +174,7 @@ class UbManager(Manager):
                     found += 1
                     if found == len(matches):
                         break
-                else:
-                    await new_page.close()
+
         await page.close()
 
     async def place_bet(self, matched_opponents, bet_name, odd_identifier, stake):
@@ -178,13 +194,13 @@ class UbManager(Manager):
                 trash = main_div.locator("button.btn--trash")
                 await trash.click(force=True)
             odd_locator = self.locators[matched_opponents][bet_name][odd_identifier]
-            await odd_locator.click(timeout=1000, force=True)
+            await odd_locator.click(timeout=2000, force=True)
 
             # fill stake
 
             currency_input = main_div.locator("div.input-stake input")
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=1000, force=True)
+            await currency_input.click(timeout=2000, force=True)
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
             await currency_input.fill(stake)

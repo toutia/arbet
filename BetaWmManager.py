@@ -260,17 +260,17 @@ class WmManager(Manager):
             main_div = page.locator("div[data-testid='sticky']")
             # clean
             delete_button = main_div.locator("svg").nth(0)
-            await delete_button.click(timeout=1000, force=True)
+            await delete_button.click(timeout=2000, force=True)
             # click on odd
             await self.locators[matched_opponents][bet_name][odd_identifier].click(
-                force=True
+                timeout=2000, force=True
             )
 
             # fill stake
 
             currency_input = main_div.locator("input").nth(0)
             stake = str(stake).replace(".", ",")
-            await currency_input.click(timeout=1000, force=True)
+            await currency_input.click(timeout=2000, force=True)
             await currency_input.press("Control+A")  # Select all
             await currency_input.press("Backspace")  # Delete selected text
             await currency_input.fill(stake)
